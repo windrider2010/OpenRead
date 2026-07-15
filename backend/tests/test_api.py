@@ -571,9 +571,7 @@ def test_audio_asset_endpoint_serves_cached_wav(tmp_path: Path) -> None:
 def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path: Path) -> None:
     word_service = FakeWordExplorerService()
     tts = FakeTtsService()
-    settings = Settings(word_explorer_crop_fraction=0.5)
     app = create_app(
-        settings=settings,
         ocr_service=FakeOcrService(),
         story_compiler_service=FakeStoryCompilerService(),
         word_explorer_service=word_service,
@@ -600,7 +598,7 @@ def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path:
     assert payload["paragraphs_total"] >= 1
     assert payload["paragraphs_completed"] == payload["paragraphs_total"]
     assert payload["timings"]["image_normalize_ms"] >= 0
-    assert payload["timings"]["image_crop_ms"] >= 0
+    assert payload["timings"]["image_crop_ms"] == 0
     assert payload["timings"]["gemma_pipeline_ms"] >= 0
     assert payload["timings"]["tts_ms"] >= 0
     assert payload["timings"]["total_ms"] >= payload["timings"]["tts_ms"]
@@ -612,7 +610,7 @@ def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path:
     assert all("pointing_evidence" not in call for call in tts.calls)
     assert word_service.request_ids == [request_id]
     assert word_service.client_ips == ["203.0.113.45"]
-    assert word_service.image_sizes == [(60, 30)]
+    assert word_service.image_sizes == [(120, 60)]
     assert app.state.word_job_manager.get_job(request_id).image is None
 
 

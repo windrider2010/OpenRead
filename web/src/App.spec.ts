@@ -10,6 +10,7 @@ vi.mock('./lib/api', () => ({
 
 vi.mock('./lib/capture', () => ({
   captureVideoFrame: vi.fn(),
+  waitForVideoMetadata: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('./lib/playback', () => ({
@@ -17,7 +18,7 @@ vi.mock('./lib/playback', () => ({
 }))
 
 import { submitReadRequest, submitWordRequest } from './lib/api'
-import { captureVideoFrame } from './lib/capture'
+import { captureVideoFrame, waitForVideoMetadata } from './lib/capture'
 import { attemptPlayback } from './lib/playback'
 import type { ReadPayload, StoryCompilation, WordExplorerResult, WordPayload } from './lib/api'
 
@@ -246,8 +247,10 @@ describe('App', () => {
 
     await openCamera(wrapper)
     expect(wrapper.get('[data-testid="main-action"]').text()).toContain('Take Photo')
+    expect(waitForVideoMetadata).toHaveBeenCalledWith(expect.any(HTMLVideoElement))
 
     await capturePage(wrapper)
+    expect(captureVideoFrame).toHaveBeenCalledWith(expect.any(HTMLVideoElement))
     expect(submitReadRequest).toHaveBeenCalledWith(
       expect.any(Blob),
       'bilingual',
@@ -264,13 +267,16 @@ describe('App', () => {
     const wrapper = mountAppWithCamera()
     await wrapper.get('button[aria-pressed="false"]').trigger('click')
 
-    expect(wrapper.text()).toContain('Center one word in the circle')
+    expect(wrapper.text()).toContain('Center one word in the box')
     expect(wrapper.find('.word-target').exists()).toBe(false)
 
     await openCamera(wrapper)
     expect(wrapper.find('.word-target').exists()).toBe(true)
     await capturePage(wrapper)
 
+    expect(captureVideoFrame).toHaveBeenCalledWith(expect.any(HTMLVideoElement), {
+      target: expect.any(HTMLElement),
+    })
     expect(submitWordRequest).toHaveBeenCalledWith(expect.any(Blob), 'auto', expect.any(Function))
     expect(submitReadRequest).not.toHaveBeenCalled()
     expect(wrapper.get('[data-testid="word-result"]').text()).toContain('brave')

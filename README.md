@@ -160,7 +160,7 @@ The default UI is intentionally simple:
 - one screen
 - one primary `Open Camera` / `Take Photo` button
 - default `Read Page` mode with a small toggle for optional `Explore Word`
-- a center target in `Explore Word`, so selecting a word does not require a pen or finger
+- a rectangular center target in `Explore Word`, so selecting a word does not require a pen or finger
 - large generated text for follow-along reading
 - large word, meaning, and example text in Word Explorer mode
 - audio player when synthesis completes
@@ -178,7 +178,7 @@ Important environment variables from `.env.example`:
 - `MAX_ACTIVE_READS` controls async read-job worker count and synchronous `/api/read` concurrency.
 - `CEREBRAS_API_KEY`, `CEREBRAS_GEMMA_MODEL`, `STORY_COMPILER_PROVIDER`, `GEMINI_API_KEY`, `GEMMA_MODEL`, `STORY_COMPILER_MODE`, `STORY_COMPILER_TIMEOUT_SECONDS`, `STORY_COMPILER_MAX_OUTPUT_TOKENS`, and `STORY_COMPILER_TEMPERATURE` control the Gemma story compiler. The output-token cap helps prevent runaway malformed JSON responses from masking user-visible timeouts.
 - `WORD_EXPLORER_PROVIDER`, `CEREBRAS_WORD_EXPLORER_MODEL`, and `WORD_EXPLORER_MODEL` control Word Explorer. Cerebras defaults to `gemma-4-31b`; Google fallback defaults to `gemma-4-26b-a4b-it`.
-- `WORD_EXPLORER_CROP_FRACTION` controls the centered fraction retained for Word Explorer. The default `0.62` keeps nearby context while reducing image tokens.
+- The browser maps the visible Word Explorer target rectangle into camera-source coordinates and uploads only that patch with a small margin. The backend preserves this client crop instead of applying a second generic center crop.
 - `OPENREAD_LOG_GEMMA_FAILURES`, `OPENREAD_LOG_GEMMA_SUCCESSES`, and `OPENREAD_GEMMA_LOG_TTL_SECONDS` control temporary raw Gemma-output diagnostics. By default, success and failure diagnostics are enabled and retained for 7 days.
 - `PRELOAD_MODELS=1` enables startup preloading. `PRELOAD_TTS=1` warms Kokoro by default; `PRELOAD_OCR=0` leaves PaddleOCR lazy-loaded because OCR is only used for diagnostics and `ocr_assisted`.
 - `MEDIA_TTL_SECONDS`, `MEDIA_CLEANUP_INTERVAL_SECONDS`, and `MEDIA_MAX_BYTES` control generated-audio retention.
@@ -341,7 +341,6 @@ CEREBRAS_WORD_EXPLORER_MODEL=gemma-4-31b
 STORY_COMPILER_PROVIDER=cerebras
 WORD_EXPLORER_PROVIDER=cerebras
 WORD_EXPLORER_MODEL=gemma-4-26b-a4b-it
-WORD_EXPLORER_CROP_FRACTION=0.62
 STORY_COMPILER_MODE=gemma_vision
 STORY_COMPILER_TIMEOUT_SECONDS=90
 STORY_COMPILER_MAX_OUTPUT_TOKENS=4096

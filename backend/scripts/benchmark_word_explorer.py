@@ -13,6 +13,7 @@ from typing import Any
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_DIR = BACKEND_DIR.parent
 DEFAULT_FIXTURE_DIR = BACKEND_DIR / "tests" / "fixtures" / "word_explorer"
+DEFAULT_BENCHMARK_CROP_FRACTION = 0.62
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
@@ -63,12 +64,12 @@ def parse_args() -> argparse.Namespace:
         "--crop-fraction",
         type=float,
         default=None,
-        help="Centered crop fraction. Defaults to WORD_EXPLORER_CROP_FRACTION.",
+        help=f"Centered fixture crop fraction. Defaults to {DEFAULT_BENCHMARK_CROP_FRACTION}.",
     )
     parser.add_argument(
         "--no-center-crop",
         action="store_true",
-        help="Send the full normalized image instead of the production center crop.",
+        help="Send the full normalized fixture instead of the benchmark center crop.",
     )
     return parser.parse_args()
 
@@ -82,7 +83,9 @@ def main() -> int:
     fixtures = _resolve_fixtures(args.fixture_dir, args.fixture)
     models = _dedupe(args.model or [settings.gemma_model, settings.word_explorer_model])
     image_max_side = args.image_max_side or settings.image_max_side
-    crop_fraction = args.crop_fraction if args.crop_fraction is not None else settings.word_explorer_crop_fraction
+    crop_fraction = (
+        args.crop_fraction if args.crop_fraction is not None else DEFAULT_BENCHMARK_CROP_FRACTION
+    )
     if not 0 < crop_fraction <= 1:
         raise SystemExit("--crop-fraction must be greater than 0 and at most 1.")
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

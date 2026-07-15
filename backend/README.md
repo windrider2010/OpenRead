@@ -22,7 +22,7 @@ Endpoint notes:
 - Read and Word Explorer job status responses include millisecond `timings` for image normalization, queue wait, Gemma processing, TTS, media storage, and end-to-end total time.
 - Completed image jobs include a `story` payload with ordered story beats, caregiver cues, compiler diagnostics, and the `spoken_script` used for TTS.
 - `/api/word/jobs` is the Word Explorer path. It accepts an uploaded `image` plus optional `lang_hint`, returns `202` with a `request_id`, and is polled through `/api/word/jobs/{request_id}` until the job is `completed` or `failed`.
-- Word jobs retain a centered crop around the camera target, use the configured Word Explorer Gemma provider to identify the centered printed word, return a structured child-friendly explanation, and send only the result `spoken_script` to Kokoro TTS. Cerebras `gemma-4-31b` is the default; Google GenAI can be selected with `WORD_EXPLORER_PROVIDER=google_genai`. No physical pointer is required.
+- The browser crops Word Explorer photos to the visible rectangular target with a small margin before upload. Word jobs preserve that patch, use the configured Gemma provider to identify the centered printed word, return a structured child-friendly explanation, and send only the result `spoken_script` to Kokoro TTS. Cerebras `gemma-4-31b` is the default; Google GenAI can be selected with `WORD_EXPLORER_PROVIDER=google_genai`. No physical pointer is required.
 - Word-job stages are `queued`, `word_detect`, `tts`, `completed`, and `failed`. Completed word jobs include a `word` payload with the selected word, explanation, optional pronunciation/example, diagnostics, and the `spoken_script` used for TTS.
 - Generated audio is served from `/media/audio/{request_id}` as 24 kHz WAV until the media TTL expires or disk-budget cleanup removes it.
 - `lang_hint=en` selects PaddleOCR English. Other values, including `bilingual` and `zh`, select PaddleOCR Chinese for mixed Chinese/English target pages.
@@ -46,7 +46,7 @@ Story compiler benchmark:
 Word Explorer model benchmark:
 
 - `uv run --directory backend python scripts/benchmark_word_explorer.py --model gemma-4-31b-it --model gemma-4-26b-a4b-it`
-- Uses the five real camera fixtures under `tests/fixtures/word_explorer/` by default and applies the production center crop; pass `--fixture-dir` or repeated `--fixture` arguments to override them, or `--no-center-crop` for a full-frame comparison.
+- Uses the five real camera fixtures under `tests/fixtures/word_explorer/` by default and applies a configurable benchmark center crop; pass `--fixture-dir` or repeated `--fixture` arguments to override them, or `--no-center-crop` for a full-frame comparison.
 - Runs the same photos through each model with production image normalization.
 - Saves per-run JSON, aggregate JSON, and CSV timing reports under `backend/var/diagnostics/word-explorer-benchmark/` by default.
 - Measures Gemma image encoding, generation, structured-output parsing, retries, and total service latency. It deliberately excludes TTS so model comparisons are not distorted by the voice engine.

@@ -11,10 +11,11 @@ import {
   type WordExplorerResult,
   type WordJobProgressPayload,
 } from './lib/api'
-import { captureVideoFrame } from './lib/capture'
+import { captureVideoFrame, waitForVideoMetadata } from './lib/capture'
 import { attemptPlayback } from './lib/playback'
 
 const videoRef = ref<HTMLVideoElement | null>(null)
+const wordTargetRef = ref<HTMLElement | null>(null)
 const audioRef = ref<HTMLAudioElement | null>(null)
 const activeStream = ref<MediaStream | null>(null)
 
@@ -67,7 +68,7 @@ const hasResult = computed(() => Boolean(spokenText.value || audioUrl.value || s
 const actionDisabled = computed(() => requestingCamera.value || isSubmitting.value)
 const modeHint = computed(() =>
   readerMode.value === 'explore_word'
-    ? 'Center one word in the circle, then take a photo.'
+    ? 'Center one word in the box, then take a photo.'
     : 'Take a photo of one page for a gentle read-aloud.',
 )
 
@@ -101,7 +102,7 @@ function setReaderMode(mode: ReaderMode) {
   errorMessage.value = ''
   needsManualPlay.value = false
   statusMessage.value =
-    mode === 'explore_word' ? 'Center one word in the circle.' : 'Ready for a story page.'
+    mode === 'explore_word' ? 'Center one word in the box.' : 'Ready for a story page.'
 }
 
 async function startCamera() {
@@ -131,13 +132,15 @@ async function startCamera() {
 
     if (videoRef.value) {
       videoRef.value.srcObject = stream
-      await videoRef.value.play().catch(() => undefined)
+      await waitForVideoMetadata(videoRef.value)
+      await videoRef.value.play()
     }
 
     cameraReady.value = true
     statusMessage.value =
-      readerMode.value === 'explore_word' ? 'Center one word in the circle.' : 'Place the page in the frame.'
+      readerMode.value === 'explore_word' ? 'Center one word in the box.' : 'Place the page in the frame.'
   } catch (error) {
+    stopStream()
     const name = error instanceof DOMException ? error.name : ''
     errorMessage.value =
       name === 'NotAllowedError'
@@ -165,7 +168,11 @@ async function captureAndRead() {
   statusMessage.value = readerMode.value === 'explore_word' ? 'Finding the word...' : 'Understanding the page...'
 
   try {
-    const image = await captureVideoFrame(video)
+    const target = readerMode.value === 'explore_word' ? wordTargetRef.value : null
+    if (readerMode.value === 'explore_word' && !target) {
+      throw new Error('The word target is not ready yet.')
+    }
+    const image = target ? await captureVideoFrame(video, { target }) : await captureVideoFrame(video)
     if (readerMode.value === 'explore_word') {
       const result = await submitWordRequest(image, 'auto', applyWordProgress)
       recognizedText.value = result.text
@@ -396,6 +403,7 @@ onBeforeUnmount(() => {
         <div class="page-frame" aria-hidden="true"></div>
         <div
           v-if="cameraReady && readerMode === 'explore_word'"
+          ref="wordTargetRef"
           class="word-target"
           aria-hidden="true"
         ></div>

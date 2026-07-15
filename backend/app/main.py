@@ -30,7 +30,7 @@ from app.models import (
     WordJobStatusResponse,
 )
 from app.services.gemma_diagnostics import GemmaDiagnosticsStore
-from app.services.image_pipeline import ImageValidationError, crop_center_region, normalize_uploaded_image
+from app.services.image_pipeline import ImageValidationError, normalize_uploaded_image
 from app.services.media_store import MediaStore
 from app.services.ocr_service import OcrService, PaddleOcrService
 from app.services.story_compiler import (
@@ -908,19 +908,13 @@ def create_app(
         normalization_started = perf_counter()
         normalized = await _read_and_normalize_upload(image, app)
         normalization_ms = _elapsed_ms(normalization_started)
-        crop_started = perf_counter()
-        cropped = crop_center_region(
-            normalized.image,
-            fraction=settings.word_explorer_crop_fraction,
-        )
-        crop_ms = _elapsed_ms(crop_started)
         job = app.state.word_job_manager.create_job(
-            image=cropped.image,
+            image=normalized.image,
             lang_hint=lang_hint,
             client_ip=_client_ip(request),
             request_started_perf=request_started_perf,
             normalization_ms=normalization_ms,
-            crop_ms=crop_ms,
+            crop_ms=0.0,
         )
         await app.state.word_job_manager.enqueue(job.request_id)
         return WordJobAcceptedResponse(request_id=job.request_id, status=job.status)
