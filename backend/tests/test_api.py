@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import threading
 import time
 import wave
@@ -37,9 +38,14 @@ class FakeOcrService:
 class FakeTtsService:
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.phoneme_calls: list[tuple[str, str]] = []
 
     def synthesize_text(self, text: str, lang_hint: str | None = None) -> SynthesizedAudio:
         self.calls.append(text)
+        return SynthesizedAudio(audio_bytes=_tiny_wav_bytes(), mime_type="audio/wav", sample_rate=24000)
+
+    def synthesize_phonemes(self, phonemes: str, language_code: str) -> SynthesizedAudio:
+        self.phoneme_calls.append((phonemes, language_code))
         return SynthesizedAudio(audio_bytes=_tiny_wav_bytes(), mime_type="audio/wav", sample_rate=24000)
 
     def preload(self) -> None:
@@ -186,6 +192,13 @@ def _sample_word() -> WordExplorerResult:
         language="English",
         part_of_speech="describing word",
         pronunciation_hint="brayv",
+        speech_kind="ordinary_word",
+        pronunciation={
+            "phoneme_set": "kokoro-v1.0",
+            "language_code": "a",
+            "phonemes": "bɹˈAv",
+            "confidence": 0.98,
+        },
         kid_explanation="Brave means you try even when something feels a little scary.",
         example_sentence="The brave rabbit hopped across the bridge.",
         page_context="The word is centered in a sentence near the fox.",
@@ -571,7 +584,12 @@ def test_audio_asset_endpoint_serves_cached_wav(tmp_path: Path) -> None:
 def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path: Path) -> None:
     word_service = FakeWordExplorerService()
     tts = FakeTtsService()
+    settings = Settings(
+        media_root=tmp_path / "media",
+        gemma_diagnostics_root=tmp_path / "diagnostics",
+    )
     app = create_app(
+        settings=settings,
         ocr_service=FakeOcrService(),
         story_compiler_service=FakeStoryCompilerService(),
         word_explorer_service=word_service,
@@ -602,8 +620,8 @@ def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path:
     assert payload["timings"]["gemma_pipeline_ms"] >= 0
     assert payload["timings"]["tts_ms"] >= 0
     assert payload["timings"]["total_ms"] >= payload["timings"]["tts_ms"]
+    assert tts.phoneme_calls == [("bɹˈAv", "a")]
     assert tts.calls == [
-        "brave",
         "Brave means you try even when something feels a little scary.",
         "The brave rabbit hopped across the bridge.",
     ]
@@ -612,6 +630,18 @@ def test_word_job_endpoint_returns_completed_status_audio_url_and_word(tmp_path:
     assert word_service.client_ips == ["203.0.113.45"]
     assert word_service.image_sizes == [(120, 60)]
     assert app.state.word_job_manager.get_job(request_id).image is None
+    diagnostic = json.loads((tmp_path / "diagnostics" / f"{request_id}.json").read_text(encoding="utf-8"))
+    assert diagnostic["pronunciation"] == {
+        "selected_word": "brave",
+        "normalized_word": "brave",
+        "speech_kind": "ordinary_word",
+        "phoneme_set": "kokoro-v1.0",
+        "language_code": "a",
+        "model_phonemes": "bɹˈAv",
+        "pronunciation_confidence": 0.98,
+        "validation_status": "valid",
+        "validation_error": None,
+    }
 
 
 def test_word_job_endpoint_fails_cleanly_when_centered_word_is_unclear(tmp_path: Path) -> None:

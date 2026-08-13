@@ -62,3 +62,51 @@ def test_synthesize_text_in_paragraphs_reports_progress_and_merges_audio() -> No
     assert calls == ["First paragraph.", "Second paragraph."]
     assert progress_updates == [(0, 2), (1, 2), (2, 2)]
     assert len(audio.audio_bytes) > len(chunk_audio)
+
+
+def test_kokoro_synthesizes_validated_raw_phonemes(monkeypatch) -> None:
+    tts_service._PIPELINES.clear()
+    calls: list[tuple[str, str, float]] = []
+    phonemes = "ʃəmˈɑʃ"
+
+    class FakePipeline:
+        def __init__(self, *, lang_code: str, repo_id: str, device: str) -> None:
+            self.model = SimpleNamespace(vocab={character: index for index, character in enumerate(phonemes)})
+
+        def generate_from_tokens(self, value: str, *, voice: str, speed: float):
+            calls.append((value, voice, speed))
+            return [SimpleNamespace(audio=[0.0, 0.0])]
+
+    monkeypatch.setitem(__import__("sys").modules, "kokoro", SimpleNamespace(KPipeline=FakePipeline))
+    service = tts_service.KokoroTtsService(
+        default_en_voice="af_heart",
+        default_zh_voice="zf_xiaobei",
+        device="cpu",
+    )
+
+    audio = service.synthesize_phonemes(phonemes, "a")
+
+    assert calls == [(phonemes, "af_heart", 1.0)]
+    assert audio.audio_bytes.startswith(b"RIFF")
+
+
+def test_kokoro_rejects_phonemes_missing_from_model_vocabulary(monkeypatch) -> None:
+    tts_service._PIPELINES.clear()
+
+    class FakePipeline:
+        def __init__(self, *, lang_code: str, repo_id: str, device: str) -> None:
+            self.model = SimpleNamespace(vocab={"b": 1})
+
+    monkeypatch.setitem(__import__("sys").modules, "kokoro", SimpleNamespace(KPipeline=FakePipeline))
+    service = tts_service.KokoroTtsService(
+        default_en_voice="af_heart",
+        default_zh_voice="zf_xiaobei",
+        device="cpu",
+    )
+
+    try:
+        service.synthesize_phonemes("bɹ", "a")
+    except RuntimeError as exc:
+        assert str(exc).startswith("UNSUPPORTED_PHONEME:")
+    else:
+        raise AssertionError("Unsupported phonemes must fail before Kokoro synthesis.")

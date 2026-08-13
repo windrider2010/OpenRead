@@ -12,7 +12,6 @@ from pydantic import ValidationError
 from app.models import CompilerProvider, TtsSegment, WordExplorerResult
 from app.services.story_compiler import (
     StoryCompilerError,
-    _extract_text_like_output,
     _image_to_jpeg_bytes,
     _json_candidates,
     _repair_json_text,
@@ -20,6 +19,7 @@ from app.services.story_compiler import (
 )
 
 logger = logging.getLogger(__name__)
+_WORD_PROMPT_VERSION = "word-explorer-v3"
 
 
 class WordExplorerError(RuntimeError):
@@ -80,105 +80,74 @@ class GemmaWordExplorerService:
             "attempts": [],
         }
         prompt = _build_word_prompt(lang_hint=lang_hint)
-        last_error: Exception | None = None
         raw_outputs: list[dict[str, object]] = []
         validation_errors: list[str] = []
-
-        for attempt in range(2):
-            repair_note = ""
-            if last_error is not None:
-                repair_note = (
-                    "\n\nYour previous response did not validate. Return only corrected JSON that matches "
-                    f"the schema. Validation error: {last_error}"
-                )
-            attempt_timing: dict[str, Any] = {"attempt": attempt + 1}
-            generation_started = perf_counter()
-            try:
-                raw = self._generate(image_bytes=image_bytes, prompt=f"{prompt}{repair_note}")
-            except Exception as exc:
-                attempt_timing["generation_ms"] = _elapsed_ms(generation_started)
-                attempt_timing["error"] = str(exc)
-                timings["attempts"].append(attempt_timing)
-                timings["service_total_ms"] = _elapsed_ms(service_started)
-                self._record_diagnostic(
-                    request_id=request_id,
-                    client_ip=client_ip,
-                    lang_hint=lang_hint,
-                    status="failed",
-                    raw_outputs=raw_outputs,
-                    validation_errors=validation_errors,
-                    final_result=None,
-                    fallback_used=False,
-                    error=str(exc),
-                    timings=timings,
-                )
-                raise
+        attempt_timing: dict[str, Any] = {"attempt": 1}
+        generation_started = perf_counter()
+        try:
+            raw = self._generate(image_bytes=image_bytes, prompt=prompt)
+        except Exception as exc:
             attempt_timing["generation_ms"] = _elapsed_ms(generation_started)
-            attempt_timing["output_chars"] = len(raw)
-            raw_outputs.append({"attempt": attempt + 1, "output": raw})
-            parse_started = perf_counter()
-            try:
-                result = _parse_word_json(raw)
-                result = _validated_word_result(result)
-                attempt_timing["parse_validation_ms"] = _elapsed_ms(parse_started)
-                timings["attempts"].append(attempt_timing)
-                timings["service_total_ms"] = _elapsed_ms(service_started)
-                self._record_diagnostic(
-                    request_id=request_id,
-                    client_ip=client_ip,
-                    lang_hint=lang_hint,
-                    status="completed",
-                    raw_outputs=raw_outputs,
-                    validation_errors=validation_errors,
-                    final_result=result,
-                    fallback_used=False,
-                    error=None,
-                    timings=timings,
-                )
-                return result
-            except (ValidationError, ValueError) as exc:
-                attempt_timing["parse_validation_ms"] = _elapsed_ms(parse_started)
-                attempt_timing["validation_error"] = str(exc)
-                timings["attempts"].append(attempt_timing)
-                last_error = exc
-                validation_errors.append(str(exc))
-                if attempt == 1:
-                    fallback = None if _is_unclear_word_error(exc) else _word_result_from_text_like_output(raw)
-                    if fallback is not None:
-                        timings["service_total_ms"] = _elapsed_ms(service_started)
-                        self._record_diagnostic(
-                            request_id=request_id,
-                            client_ip=client_ip,
-                            lang_hint=lang_hint,
-                            status="completed_with_fallback",
-                            raw_outputs=raw_outputs,
-                            validation_errors=validation_errors,
-                            final_result=fallback,
-                            fallback_used=True,
-                            error=str(exc),
-                            timings=timings,
-                        )
-                        return fallback
-                    timings["service_total_ms"] = _elapsed_ms(service_started)
-                    self._record_diagnostic(
-                        request_id=request_id,
-                        client_ip=client_ip,
-                        lang_hint=lang_hint,
-                        status="failed",
-                        raw_outputs=raw_outputs,
-                        validation_errors=validation_errors,
-                        final_result=None,
-                        fallback_used=False,
-                        error=str(exc),
-                        timings=timings,
-                    )
-                    raise WordExplorerError(
-                        "OpenRead could not identify the word in the center. Move closer and try again."
-                    ) from exc
-            except StoryCompilerError as exc:
-                raise WordExplorerError(str(exc)) from exc
+            attempt_timing["error"] = str(exc)
+            timings["attempts"].append(attempt_timing)
+            timings["service_total_ms"] = _elapsed_ms(service_started)
+            self._record_diagnostic(
+                request_id=request_id,
+                client_ip=client_ip,
+                lang_hint=lang_hint,
+                status="failed",
+                raw_outputs=raw_outputs,
+                validation_errors=validation_errors,
+                final_result=None,
+                error=str(exc),
+                timings=timings,
+            )
+            raise
 
-        raise WordExplorerError("Gemma did not return a valid word explanation.")
+        attempt_timing["generation_ms"] = _elapsed_ms(generation_started)
+        attempt_timing["output_chars"] = len(raw)
+        raw_outputs.append({"attempt": 1, "output": raw})
+        parse_started = perf_counter()
+        try:
+            result = _validated_word_result(_parse_word_json(raw))
+        except (ValidationError, ValueError, StoryCompilerError) as exc:
+            attempt_timing["parse_validation_ms"] = _elapsed_ms(parse_started)
+            attempt_timing["validation_error"] = str(exc)
+            timings["attempts"].append(attempt_timing)
+            validation_errors.append(str(exc))
+            timings["service_total_ms"] = _elapsed_ms(service_started)
+            self._record_diagnostic(
+                request_id=request_id,
+                client_ip=client_ip,
+                lang_hint=lang_hint,
+                status="failed",
+                raw_outputs=raw_outputs,
+                validation_errors=validation_errors,
+                final_result=None,
+                error=str(exc),
+                timings=timings,
+            )
+            if _is_unclear_word_error(exc):
+                message = "OpenRead could not identify the word in the center. Move closer and try again."
+            else:
+                message = f"Word Explorer returned invalid structured output: {exc}"
+            raise WordExplorerError(message) from exc
+
+        attempt_timing["parse_validation_ms"] = _elapsed_ms(parse_started)
+        timings["attempts"].append(attempt_timing)
+        timings["service_total_ms"] = _elapsed_ms(service_started)
+        self._record_diagnostic(
+            request_id=request_id,
+            client_ip=client_ip,
+            lang_hint=lang_hint,
+            status="completed",
+            raw_outputs=raw_outputs,
+            validation_errors=validation_errors,
+            final_result=result,
+            error=None,
+            timings=timings,
+        )
+        return result
 
     def _record_diagnostic(
         self,
@@ -190,7 +159,6 @@ class GemmaWordExplorerService:
         raw_outputs: list[dict[str, object]],
         validation_errors: list[str],
         final_result: WordExplorerResult | None,
-        fallback_used: bool,
         error: str | None,
         timings: dict[str, Any],
     ) -> None:
@@ -203,9 +171,9 @@ class GemmaWordExplorerService:
             "compiler_provider": self._provider,
             "model": self._model,
             "compiler_mode": "gemma_vision",
+            "prompt_version": _WORD_PROMPT_VERSION,
             "lang_hint": lang_hint,
             "status": status,
-            "fallback_used": fallback_used,
             "raw_gemma_outputs": raw_outputs,
             "validation_errors": validation_errors,
             "error": error,
@@ -398,39 +366,6 @@ def _is_unclear_word_error(exc: Exception) -> bool:
     return "selected_word is required" in message or "selected_word must identify" in message
 
 
-def _word_result_from_text_like_output(raw: str) -> WordExplorerResult | None:
-    text = _extract_text_like_output(raw)
-    if text is None:
-        return None
-    segments = [
-        TtsSegment(
-            segment_id="meaning",
-            text=text,
-            kind="meaning",
-            after_beat_id=None,
-        )
-    ]
-    return WordExplorerResult(
-        selected_word="center word",
-        normalized_word=None,
-        language=None,
-        part_of_speech=None,
-        pronunciation_hint=None,
-        kid_explanation=text,
-        example_sentence=None,
-        page_context=None,
-        spoken_script=text,
-        tts_segments=segments,
-        confidence=0.3,
-        diagnostics={
-            "mode": "gemma_vision",
-            "pointing_evidence": "Gemma returned malformed JSON; OpenRead used a plain-text explanation fallback.",
-            "layout_region": None,
-            "warnings": ["Gemma returned malformed JSON. Used plain-text fallback for TTS."],
-        },
-    )
-
-
 def _build_word_prompt(*, lang_hint: str | None) -> str:
     return f"""
 You are OpenRead Word Explorer, a gentle child-friendly vocabulary guide for picture books.
@@ -456,11 +391,19 @@ Output rules:
 - `language` should name the detected language when you can tell.
 - `part_of_speech` should be child-friendly, such as "noun", "verb", "describing word", or null if unsure.
 - `pronunciation_hint` is optional and should be short.
+- `speech_kind` must classify the selected item as `ordinary_word`, `uncommon_word`, `proper_name`, `onomatopoeia`, `acronym`, `letter_sequence`, or `nonverbal_expression`.
+- `pronunciation` is required and controls only the isolated first audio segment. It must describe how the selected item should be heard, independent of capitalization or decorative typography.
+- `pronunciation.phoneme_set` must be `kokoro-v1.0`.
+- `pronunciation.language_code` must be `a` for American English phonemes and voice, or `z` for Mandarin Chinese phonemes and voice.
+- `pronunciation.phonemes` must contain only the raw Kokoro/Misaki-compatible phoneme sequence. Do not return IPA slashes, brackets, markdown, labels, respelling, punctuation, or explanatory text in this field.
+- Use natural word pronunciation for uncommon words and names. For onomatopoeia and nonverbal expressions, encode the intended vocal sound rather than alphabet letter names.
+- Spell individual letters only when `speech_kind` is `acronym` or `letter_sequence`.
+- `pronunciation.confidence` must be 0 to 1 and must measure confidence in the phoneme sequence, separately from visual recognition confidence.
 - `kid_explanation` should be one or two simple sentences.
 - `example_sentence` should be short and use the word naturally when useful.
 - `page_context` should briefly say how the word appears on this page when useful.
 - `spoken_script` should say the word, then the kid-friendly meaning, and may include the example sentence.
-- `tts_segments` may be returned, but OpenRead will normalize it to predictable audio chunks: word first, meaning second, example third.
+- `tts_segments` may be returned, but OpenRead will normalize their display text to predictable chunks: word first, meaning second, example third. The first audio chunk uses `pronunciation.phonemes`, not `selected_word`.
 - `confidence` must be 0 to 1.
 - `diagnostics.mode` must be "gemma_vision".
 - `diagnostics.pointing_evidence` should briefly describe why you chose that word, such as "the word crosses the exact center of the crop".

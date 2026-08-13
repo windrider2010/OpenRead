@@ -2,7 +2,7 @@
 
 OpenRead is a mobile-first picture-book reading helper built for the Kaggle Gemma 4 Good Hackathon. A caregiver opens the web app on a phone, takes one photo of a children's book page, and gets a layout-aware read-aloud experience with large follow-along text, generated audio, reading-order notes, and optional caregiver questions. The same screen also includes an optional Word Explorer mode: center a word in the camera target, take a photo, and hear a kid-friendly explanation.
 
-The core technical idea is the story-plan layer. OpenRead does not send OCR text directly to TTS. It sends the page image to Gemma 4, optionally with PaddleOCR evidence, and asks Gemma to return a validated JSON reading plan. Kokoro TTS then receives only the child-facing `spoken_script`. Word Explorer uses the same Gemma vision and Kokoro pattern for a narrower task: crop around the camera target, locate the centered word, and return a structured child-friendly vocabulary explanation.
+The core technical idea is the story-plan layer. OpenRead does not send OCR text directly to TTS. It sends the page image to Gemma 4, optionally with PaddleOCR evidence, and asks Gemma to return a validated JSON reading plan. For Read Page, Kokoro TTS receives only the child-facing `spoken_script`. Word Explorer uses the same Gemma vision and Kokoro pattern for a narrower task, while separating exact display typography from the model-provided phonemes used for the isolated word clip.
 
 ## What Makes OpenRead Different
 
@@ -100,15 +100,15 @@ Phone camera
      -> mobile UI shows audio, large text, reading order, and questions
   -> Explore Word: POST /api/word/jobs
      -> image validation and normalization
-     -> Center crop keeps the selected word and nearby context
+     -> Browser target crop keeps the selected word and nearby context
      -> Faster Gemma 4 word explorer locates the centered word
-     -> validated WordExplorerResult JSON
-     -> Kokoro TTS receives spoken_script only
+     -> validated WordExplorerResult JSON with required Kokoro phonemes
+     -> Kokoro speaks the isolated word from phonemes, then the meaning and example from text
      -> mobile UI shows the word, meaning, example, and audio
 ```
 
 The structured story plan contains ordered `beats`, `source_text`, optional illustration narration, caregiver cues, diagnostics, and the final TTS-ready `spoken_script`.
-The structured word result contains the selected word, normalized word, language, optional pronunciation, child-friendly explanation, example sentence, page context, diagnostics, and the final TTS-ready `spoken_script`.
+The structured word result separates exact display typography from speech. It contains the selected word, normalized word, speech kind, required Kokoro/Misaki phonemes for the isolated word, child-friendly explanation, example sentence, page context, diagnostics, and the final display script.
 
 ## Local Development
 
@@ -149,6 +149,7 @@ Vite defaults to `http://localhost:5173` and proxies `/api`, `/media`, and `/hea
 - Completed jobs return the compiled `spoken_script` as `text`, the structured `story` payload, and `/media/audio/{request_id}`. Audio is WAV at 24 kHz and expires according to `MEDIA_TTL_SECONDS`.
 - `POST /api/word/jobs` accepts an uploaded `image` plus optional `lang_hint` and returns `202` with a `request_id`.
 - Word jobs crop the normalized image around the camera target, then use the configured Gemma Word Explorer provider to identify the centered printed word, explain it for a child, and return a structured `word` payload. Cerebras is the default; set `WORD_EXPLORER_PROVIDER=google_genai` to switch Word Explorer back to Google GenAI.
+- Word Explorer makes one vision request. The exact photographed form remains visible in `selected_word`, while Gemma supplies a separate required `pronunciation` object for the isolated word. OpenRead validates those phonemes against Kokoro and fails the job on missing, uncertain, malformed, or unsupported pronunciation instead of silently substituting another reading.
 - Completed word jobs return the `spoken_script` as `text`, the structured `word` payload, and `/media/audio/{request_id}`.
 - `POST /api/read` is still available for synchronous API use. It supports JSON metadata responses by default and `response_mode=stream` for direct WAV streaming.
 - `/api/ocr` remains a diagnostics endpoint. OCR language hinting maps `en` to PaddleOCR English; all other hints, including `bilingual` and `zh`, use PaddleOCR Chinese.
@@ -177,7 +178,7 @@ Important environment variables from `.env.example`:
 - `MAX_TEXT_CHARS` bounds direct text input and OCR output sent to TTS.
 - `MAX_ACTIVE_READS` controls async read-job worker count and synchronous `/api/read` concurrency.
 - `CEREBRAS_API_KEY`, `CEREBRAS_GEMMA_MODEL`, `STORY_COMPILER_PROVIDER`, `GEMINI_API_KEY`, `GEMMA_MODEL`, `STORY_COMPILER_MODE`, `STORY_COMPILER_TIMEOUT_SECONDS`, `STORY_COMPILER_MAX_OUTPUT_TOKENS`, and `STORY_COMPILER_TEMPERATURE` control the Gemma story compiler. The output-token cap helps prevent runaway malformed JSON responses from masking user-visible timeouts.
-- `WORD_EXPLORER_PROVIDER`, `CEREBRAS_WORD_EXPLORER_MODEL`, and `WORD_EXPLORER_MODEL` control Word Explorer. Cerebras defaults to `gemma-4-31b`; Google fallback defaults to `gemma-4-26b-a4b-it`.
+- `WORD_EXPLORER_PROVIDER`, `CEREBRAS_WORD_EXPLORER_MODEL`, `WORD_EXPLORER_MODEL`, and `WORD_PRONUNCIATION_MIN_CONFIDENCE` control Word Explorer. Cerebras defaults to `gemma-4-31b`; the Google model defaults to `gemma-4-26b-a4b-it`; pronunciation confidence defaults to `0.8`.
 - The browser maps the visible Word Explorer target rectangle into camera-source coordinates and uploads only that patch with a small margin. The backend preserves this client crop instead of applying a second generic center crop.
 - `OPENREAD_LOG_GEMMA_FAILURES`, `OPENREAD_LOG_GEMMA_SUCCESSES`, and `OPENREAD_GEMMA_LOG_TTL_SECONDS` control temporary raw Gemma-output diagnostics. By default, success and failure diagnostics are enabled and retained for 7 days.
 - `PRELOAD_MODELS=1` enables startup preloading. `PRELOAD_TTS=1` warms Kokoro by default; `PRELOAD_OCR=0` leaves PaddleOCR lazy-loaded because OCR is only used for diagnostics and `ocr_assisted`.
@@ -190,9 +191,9 @@ Important environment variables from `.env.example`:
 - Uploaded page photos are validated, normalized, and processed in memory by the backend. They are not durably stored by the application.
 - Read jobs and Word Explorer jobs are in-memory for the hackathon build. They are not durable across backend restarts.
 - Generated audio is cached under `backend/var/media` with TTL and disk-budget cleanup.
-- Gemma diagnostics are cached under `backend/var/diagnostics/gemma/{request_id}.json` with a 7-day default TTL. These records include raw Gemma text output, validation errors, fallback status, final spoken script, task/mode, model name, client IP, per-attempt generation/parsing timings, and end-to-end pipeline timings. They do not include uploaded page images.
+- Gemma diagnostics are cached under `backend/var/diagnostics/gemma/{request_id}.json` with a 7-day default TTL. These records include raw Gemma text output, validation errors, final structured output, task/mode, model name, client IP, generation/parsing timings, and end-to-end pipeline timings. Word records also include the already-produced pronunciation fields and validation status. They do not include uploaded page images.
 - `.env`, local logs, generated media, diagnostics, private keys, certificates, credentials, and local support notes are ignored by Git.
-- The structured Gemma output is auditable before speech synthesis: the UI can inspect the plan, while Kokoro receives only `spoken_script`.
+- The structured Gemma output is auditable before speech synthesis: Read Page sends `spoken_script`, while Word Explorer sends validated target-word phonemes followed by ordinary text segments for the meaning and example.
 
 ## Test
 
@@ -220,7 +221,7 @@ uv run --directory backend python scripts/benchmark_word_explorer.py `
   --model gemma-4-26b-a4b-it
 ```
 
-This benchmark uses the five real camera photos under `backend/tests/fixtures/word_explorer/` by default, applies production image normalization and the centered Word Explorer crop, runs every photo through each model, and writes detailed JSON/CSV reports under `backend/var/diagnostics/word-explorer-benchmark/`. Pass `--fixture-dir` or repeated `--fixture` arguments to use another fixture set. Use `--no-center-crop` for a full-frame comparison. It measures Gemma image encoding, generation, structured-output parsing, retries, and service total time while excluding TTS from the model comparison.
+This benchmark uses the five real camera photos under `backend/tests/fixtures/word_explorer/` by default, applies production image normalization and the centered Word Explorer crop, runs every photo through each model, and writes detailed JSON/CSV reports under `backend/var/diagnostics/word-explorer-benchmark/`. Pass `--fixture-dir` or repeated `--fixture` arguments to use another fixture set. Use `--no-center-crop` for a full-frame comparison. It measures Gemma image encoding, generation, structured-output parsing, and service total time while excluding TTS from the model comparison.
 
 ### Frontend
 
@@ -278,7 +279,7 @@ This acknowledgement is not a substitute for a full legal review before producti
 - Build the web bundle before running the backend directly in production, or use the Docker image, which builds and copies `web/dist` automatically.
 - Uploaded images are validated and normalized entirely in memory; they are not persisted to disk.
 - Story compilation requires `GEMINI_API_KEY`; text-only TTS requests still work without it.
-- Word Explorer requires `GEMINI_API_KEY` because identifying the centered word is a Gemma vision task.
+- Word Explorer requires the API key for its configured provider: `CEREBRAS_API_KEY` by default or `GEMINI_API_KEY` with `WORD_EXPLORER_PROVIDER=google_genai`.
 - Audio files and their JSON metadata are cached under `backend/var/media` on local disk with a TTL, a background cleanup loop, and an overall disk budget guard.
 - In production, Kokoro TTS is preloaded by default so the first read-aloud request does not pay the TTS cold-start cost. PaddleOCR is lazy-loaded unless `PRELOAD_OCR=1`.
 - `MAX_ACTIVE_READS=1` limits concurrent OCR+TTS jobs on CPU-first deployments.
@@ -341,6 +342,7 @@ CEREBRAS_WORD_EXPLORER_MODEL=gemma-4-31b
 STORY_COMPILER_PROVIDER=cerebras
 WORD_EXPLORER_PROVIDER=cerebras
 WORD_EXPLORER_MODEL=gemma-4-26b-a4b-it
+WORD_PRONUNCIATION_MIN_CONFIDENCE=0.8
 STORY_COMPILER_MODE=gemma_vision
 STORY_COMPILER_TIMEOUT_SECONDS=90
 STORY_COMPILER_MAX_OUTPUT_TOKENS=4096

@@ -79,12 +79,30 @@ export interface WordExplorerDiagnostics {
   warnings: string[]
 }
 
+export type WordSpeechKind =
+  | 'ordinary_word'
+  | 'uncommon_word'
+  | 'proper_name'
+  | 'onomatopoeia'
+  | 'acronym'
+  | 'letter_sequence'
+  | 'nonverbal_expression'
+
+export interface WordPronunciation {
+  phoneme_set: 'kokoro-v1.0'
+  language_code: 'a' | 'z'
+  phonemes: string
+  confidence: number
+}
+
 export interface WordExplorerResult {
   selected_word: string
   normalized_word: string | null
   language: string | null
   part_of_speech: string | null
   pronunciation_hint: string | null
+  speech_kind: WordSpeechKind
+  pronunciation: WordPronunciation
   kid_explanation: string
   example_sentence: string | null
   page_context: string | null

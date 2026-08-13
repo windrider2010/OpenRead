@@ -33,6 +33,11 @@ from app.services.gemma_diagnostics import GemmaDiagnosticsStore
 from app.services.image_pipeline import ImageValidationError, normalize_uploaded_image
 from app.services.media_store import MediaStore
 from app.services.ocr_service import OcrService, PaddleOcrService
+from app.services.speech_preparation import (
+    PronunciationValidationError,
+    prepare_word_speech,
+    pronunciation_diagnostics,
+)
 from app.services.story_compiler import (
     CerebrasStoryCompilerService,
     GemmaStoryCompilerService,
@@ -42,7 +47,13 @@ from app.services.story_compiler import (
     normalize_compiler_provider,
     story_from_text,
 )
-from app.services.tts_service import KokoroTtsService, TtsService, synthesize_text_in_paragraphs, synthesize_text_segments
+from app.services.tts_service import (
+    KokoroTtsService,
+    TtsService,
+    synthesize_prepared_speech_segments,
+    synthesize_text_in_paragraphs,
+    synthesize_text_segments,
+)
 from app.services.word_explorer import (
     CerebrasWordExplorerService,
     GemmaWordExplorerService,
@@ -468,6 +479,7 @@ class WordJobManager:
 
     async def _process_job(self, app: FastAPI, request_id: str) -> None:
         processing_started = perf_counter()
+        pronunciation_details: dict[str, object] | None = None
         with self._lock:
             job = self._jobs.get(request_id)
             if job is None:
@@ -491,7 +503,19 @@ class WordJobManager:
                 if timing_job is not None:
                     timing_job.timings["gemma_pipeline_ms"] = _elapsed_ms(gemma_started)
             source_text = word.spoken_script
-            tts_segments = [segment.text for segment in word.tts_segments]
+            try:
+                prepared_speech = prepare_word_speech(
+                    word,
+                    minimum_confidence=app.state.settings.word_pronunciation_min_confidence,
+                )
+            except PronunciationValidationError as exc:
+                pronunciation_details = pronunciation_diagnostics(
+                    word,
+                    validation_status="failed",
+                    validation_error=str(exc),
+                )
+                raise
+            pronunciation_details = pronunciation_diagnostics(word, validation_status="valid")
             if not source_text:
                 raise ValueError("No word explanation was produced from the submitted input.")
             max_text_chars = app.state.settings.max_text_chars
@@ -519,9 +543,9 @@ class WordJobManager:
 
             tts_started = perf_counter()
             audio = await asyncio.to_thread(
-                synthesize_text_segments,
+                synthesize_prepared_speech_segments,
                 app.state.tts_service,
-                tts_segments,
+                prepared_speech,
                 lang_hint,
                 progress_callback=on_tts_progress,
             )
@@ -542,6 +566,12 @@ class WordJobManager:
                     timing_job.timings["media_store_ms"] = _elapsed_ms(media_store_started)
         except Exception as exc:
             logger.exception("Word job %s failed", request_id)
+            if isinstance(exc, PronunciationValidationError) and "word" in locals():
+                pronunciation_details = pronunciation_diagnostics(
+                    word,
+                    validation_status="failed",
+                    validation_error=str(exc),
+                )
             with self._lock:
                 failed_job = self._jobs.get(request_id)
                 if failed_job is not None:
@@ -560,6 +590,7 @@ class WordJobManager:
                 status="failed",
                 timings=failed_timings,
                 error=str(exc),
+                pronunciation=pronunciation_details,
             )
             return
 
@@ -583,6 +614,7 @@ class WordJobManager:
             status="completed",
             timings=completed_timings,
             error=None,
+            pronunciation=pronunciation_details,
         )
 
 
@@ -1048,16 +1080,17 @@ def _update_pipeline_diagnostics(
     status: str,
     timings: dict[str, float],
     error: str | None,
+    pronunciation: dict[str, object] | None = None,
 ) -> None:
+    payload: dict[str, object] = {
+        "pipeline_status": status,
+        "pipeline_error": error,
+        "timings": {"pipeline": timings},
+    }
+    if pronunciation is not None:
+        payload["pronunciation"] = pronunciation
     try:
-        app.state.gemma_diagnostics_store.update(
-            request_id,
-            {
-                "pipeline_status": status,
-                "pipeline_error": error,
-                "timings": {"pipeline": timings},
-            },
-        )
+        app.state.gemma_diagnostics_store.update(request_id, payload)
     except Exception:
         logger.exception("Failed to update pipeline diagnostics for request %s", request_id)
 

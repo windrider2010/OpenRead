@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from app.services.script_utils import SpeechSegment, split_text_by_script, split_text_into_paragraphs
+from app.services.speech_preparation import PreparedSpeechSegment, PronunciationValidationError
 
 _PIPELINE_LOCK = threading.Lock()
 _PIPELINES: dict[tuple[str, str], Any] = {}
@@ -30,6 +31,9 @@ class SynthesizedAudio:
 class TtsService(Protocol):
     def synthesize_text(self, text: str, lang_hint: str | None = None) -> SynthesizedAudio:
         """Convert text into speech audio."""
+
+    def synthesize_phonemes(self, phonemes: str, language_code: str) -> SynthesizedAudio:
+        """Convert validated Kokoro phonemes directly into speech audio."""
 
     def preload(self) -> None:
         """Warm runtime assets so the first user request is not a cold start."""
@@ -82,6 +86,58 @@ class KokoroTtsService:
 
         if not chunks:
             raise RuntimeError("Kokoro returned no audio chunks.")
+        return SynthesizedAudio(
+            audio_bytes=_wave_bytes_from_chunks(chunks, self.sample_rate),
+            mime_type=self.mime_type,
+            sample_rate=self.sample_rate,
+        )
+
+    def synthesize_phonemes(self, phonemes: str, language_code: str) -> SynthesizedAudio:
+        cleaned = phonemes.strip()
+        if not cleaned:
+            raise PronunciationValidationError("PRONUNCIATION_MISSING", "Cannot synthesize empty phonemes.")
+        if language_code == "a":
+            voice = self._default_en_voice
+        elif language_code == "z":
+            voice = self._default_zh_voice
+        else:
+            raise PronunciationValidationError(
+                "PHONEME_SET_MISMATCH",
+                f"Unsupported Kokoro language code: {language_code!r}.",
+            )
+
+        pipeline = _get_pipeline(
+            lang_code=language_code,
+            device=self._device,
+            espeak_ng_path=self._espeak_ng_path,
+        )
+        model = getattr(pipeline, "model", None)
+        vocab = getattr(model, "vocab", None)
+        if not isinstance(vocab, dict):
+            raise PronunciationValidationError(
+                "PHONEME_VALIDATION_UNAVAILABLE",
+                "Kokoro phoneme vocabulary is unavailable.",
+            )
+        unsupported = sorted({character for character in cleaned if character not in vocab})
+        if unsupported:
+            rendered = " ".join(repr(character) for character in unsupported)
+            raise PronunciationValidationError(
+                "UNSUPPORTED_PHONEME",
+                f"Kokoro does not support phoneme characters: {rendered}.",
+            )
+
+        chunks: list[Any] = []
+        for result in pipeline.generate_from_tokens(cleaned, voice=voice, speed=self._speed):
+            audio = getattr(result, "audio", None)
+            if audio is None and isinstance(result, tuple) and len(result) >= 3:
+                audio = result[2]
+            if audio is not None:
+                chunks.append(audio)
+        if not chunks:
+            raise PronunciationValidationError(
+                "KOKORO_SYNTHESIS_FAILED",
+                "Kokoro returned no audio for the model pronunciation.",
+            )
         return SynthesizedAudio(
             audio_bytes=_wave_bytes_from_chunks(chunks, self.sample_rate),
             mime_type=self.mime_type,
@@ -282,6 +338,37 @@ def synthesize_text_segments(
         clips.append(tts_service.synthesize_text(paragraph, lang_hint))
         if progress_callback is not None:
             progress_callback(index, len(paragraphs))
+    return concatenate_synthesized_audio(clips)
+
+
+def synthesize_prepared_speech_segments(
+    tts_service: TtsService,
+    segments: list[PreparedSpeechSegment],
+    lang_hint: str | None = None,
+    *,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> SynthesizedAudio:
+    prepared = [segment for segment in segments if segment.phonemes or (segment.text or "").strip()]
+    if not prepared:
+        raise RuntimeError("Cannot synthesize empty prepared speech.")
+
+    if progress_callback is not None:
+        progress_callback(0, len(prepared))
+
+    clips: list[SynthesizedAudio] = []
+    for index, segment in enumerate(prepared, start=1):
+        if segment.phonemes is not None:
+            if segment.language_code is None:
+                raise PronunciationValidationError(
+                    "PHONEME_SET_MISMATCH",
+                    "Prepared phonemes are missing a Kokoro language code.",
+                )
+            clip = tts_service.synthesize_phonemes(segment.phonemes, segment.language_code)
+        else:
+            clip = tts_service.synthesize_text(segment.text or "", lang_hint)
+        clips.append(clip)
+        if progress_callback is not None:
+            progress_callback(index, len(prepared))
     return concatenate_synthesized_audio(clips)
 
 

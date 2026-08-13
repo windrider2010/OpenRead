@@ -63,6 +63,10 @@ class Settings:
     word_explorer_model: str = os.getenv("WORD_EXPLORER_MODEL", "gemma-4-26b-a4b-it")
     cerebras_word_explorer_model: str = os.getenv("CEREBRAS_WORD_EXPLORER_MODEL", "gemma-4-31b")
     word_explorer_provider: str = os.getenv("WORD_EXPLORER_PROVIDER", "cerebras")
+    word_pronunciation_min_confidence: float = min(
+        1.0,
+        max(0.0, float(os.getenv("WORD_PRONUNCIATION_MIN_CONFIDENCE", "0.8"))),
+    )
     story_compiler_provider: str = os.getenv("STORY_COMPILER_PROVIDER", "cerebras")
     story_compiler_mode: str = os.getenv("STORY_COMPILER_MODE", "gemma_vision")
     story_compiler_timeout_seconds: int = max(1, int(os.getenv("STORY_COMPILER_TIMEOUT_SECONDS", "90")))

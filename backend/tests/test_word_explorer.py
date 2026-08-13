@@ -30,6 +30,13 @@ def _word_json() -> str:
         language="English",
         part_of_speech="describing word",
         pronunciation_hint="brayv",
+        speech_kind="ordinary_word",
+        pronunciation={
+            "phoneme_set": "kokoro-v1.0",
+            "language_code": "a",
+            "phonemes": "bɹˈAv",
+            "confidence": 0.98,
+        },
         kid_explanation="Brave means you try even when something feels a little scary.",
         example_sentence="The brave rabbit hopped across the bridge.",
         page_context="The word is centered in a sentence near the rabbit.",
@@ -48,23 +55,14 @@ def _word_json() -> str:
     return result.model_dump_json()
 
 
-def test_gemma_word_explorer_retries_invalid_structured_output() -> None:
+def test_gemma_word_explorer_fails_invalid_structured_output_without_second_call() -> None:
     explorer = FakeGemmaWordExplorer([json.dumps({"selected_word": ""}), _word_json()])
 
-    result = explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
+    with pytest.raises(WordExplorerError, match="invalid structured output"):
+        explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
 
-    assert result.selected_word == "brave"
-    assert result.spoken_script == (
-        "brave. Brave means you try even when something feels a little scary. "
-        "The brave rabbit hopped across the bridge."
-    )
-    assert [segment.text for segment in result.tts_segments] == [
-        "brave",
-        "Brave means you try even when something feels a little scary.",
-        "The brave rabbit hopped across the bridge.",
-    ]
-    assert len(explorer.prompts) == 2
-    assert "Validation error" in explorer.prompts[1]
+    assert len(explorer.prompts) == 1
+    assert len(explorer.responses) == 1
 
 
 def test_gemma_word_explorer_repairs_invalid_trailing_commas() -> None:
@@ -75,6 +73,13 @@ def test_gemma_word_explorer_repairs_invalid_trailing_commas() -> None:
       "language": "English",
       "part_of_speech": "noun",
       "pronunciation_hint": "moon",
+      "speech_kind": "ordinary_word",
+      "pronunciation": {
+        "phoneme_set": "kokoro-v1.0",
+        "language_code": "a",
+        "phonemes": "mˈun",
+        "confidence": 0.98,
+      },
       "kid_explanation": "A moon is a bright round thing we see in the night sky.",
       "example_sentence": "The moon shines at bedtime.",
       "page_context": "Moon is centered near the top of the page.",
@@ -101,19 +106,13 @@ def test_gemma_word_explorer_repairs_invalid_trailing_commas() -> None:
     ]
 
 
-def test_gemma_word_explorer_falls_back_to_text_like_output_after_retry() -> None:
-    explorer = FakeGemmaWordExplorer(
-        [
-            json.dumps({"selected_word": ""}),
-            "The word means a little home for a bird.",
-        ]
-    )
+def test_gemma_word_explorer_does_not_fall_back_to_text_like_output() -> None:
+    explorer = FakeGemmaWordExplorer(["The word means a little home for a bird."])
 
-    result = explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
+    with pytest.raises(WordExplorerError, match="invalid structured output"):
+        explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
 
-    assert result.selected_word == "center word"
-    assert result.spoken_script == "The word means a little home for a bird."
-    assert result.diagnostics.warnings == ["Gemma returned malformed JSON. Used plain-text fallback for TTS."]
+    assert len(explorer.prompts) == 1
 
 
 def test_gemma_word_explorer_fails_when_centered_word_is_unclear() -> None:
@@ -123,6 +122,13 @@ def test_gemma_word_explorer_fails_when_centered_word_is_unclear() -> None:
         language=None,
         part_of_speech=None,
         pronunciation_hint=None,
+        speech_kind="ordinary_word",
+        pronunciation={
+            "phoneme_set": "kokoro-v1.0",
+            "language_code": "a",
+            "phonemes": "",
+            "confidence": 0.1,
+        },
         kid_explanation="I cannot tell which word is centered.",
         example_sentence=None,
         page_context=None,
@@ -135,7 +141,7 @@ def test_gemma_word_explorer_fails_when_centered_word_is_unclear() -> None:
             "warnings": ["Centered word is unclear."],
         },
     )
-    explorer = FakeGemmaWordExplorer([payload.model_dump_json(), payload.model_dump_json()])
+    explorer = FakeGemmaWordExplorer([payload.model_dump_json()])
 
     with pytest.raises(WordExplorerError, match="could not identify the word"):
         explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
@@ -149,6 +155,8 @@ def test_gemma_word_explorer_prompt_selects_center_without_physical_pointer() ->
     assert "nearest the exact center" in explorer.prompts[0]
     assert "Do not require or search for a pen" in explorer.prompts[0]
     assert "Find the pen" not in explorer.prompts[0]
+    assert "pronunciation.phonemes" in explorer.prompts[0]
+    assert "The first audio chunk uses `pronunciation.phonemes`" in explorer.prompts[0]
 
 
 def test_gemma_word_explorer_records_success_diagnostics(tmp_path) -> None:
@@ -165,7 +173,9 @@ def test_gemma_word_explorer_records_success_diagnostics(tmp_path) -> None:
     assert payload["task"] == "word_explorer"
     assert payload["client_ip"] == "203.0.113.55"
     assert payload["status"] == "completed"
+    assert payload["prompt_version"] == "word-explorer-v3"
     assert payload["word_result"]["selected_word"] == "brave"
+    assert payload["word_result"]["pronunciation"]["phonemes"] == "bɹˈAv"
     assert payload["timings"]["encoded_image_bytes"] > 0
     assert payload["timings"]["attempts"][0]["generation_ms"] >= 0
     assert payload["timings"]["attempts"][0]["parse_validation_ms"] >= 0
@@ -226,6 +236,7 @@ def test_cerebras_word_explorer_uses_chat_completions_with_strict_schema(monkeyp
     assert json_schema["strict"] is True
     assert json_schema["schema"]["additionalProperties"] is False
     assert "selected_word" in json_schema["schema"]["required"]
+    assert "pronunciation" in json_schema["schema"]["required"]
     content = payload["messages"][0]["content"]
     assert content[0]["type"] == "text"
     assert content[1]["type"] == "image_url"

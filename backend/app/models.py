@@ -9,6 +9,17 @@ CompilerProvider = Literal["google_genai", "cerebras"]
 ReadJobStage = Literal["queued", "story_compile", "ocr", "tts", "completed", "failed"]
 WordJobStage = Literal["queued", "word_detect", "tts", "completed", "failed"]
 TtsSegmentKind = Literal["story", "text", "illustration", "word", "meaning", "example"]
+WordSpeechKind = Literal[
+    "ordinary_word",
+    "uncommon_word",
+    "proper_name",
+    "onomatopoeia",
+    "acronym",
+    "letter_sequence",
+    "nonverbal_expression",
+]
+KokoroPhonemeSet = Literal["kokoro-v1.0"]
+KokoroLanguageCode = Literal["a", "z"]
 
 
 class OcrBlock(BaseModel):
@@ -72,12 +83,21 @@ class TtsSegment(BaseModel):
     after_beat_id: str | None = None
 
 
+class WordPronunciation(BaseModel):
+    phoneme_set: KokoroPhonemeSet = "kokoro-v1.0"
+    language_code: KokoroLanguageCode
+    phonemes: str
+    confidence: float = Field(ge=0, le=1)
+
+
 class WordExplorerResult(BaseModel):
     selected_word: str
     normalized_word: str | None = None
     language: str | None = None
     part_of_speech: str | None = None
     pronunciation_hint: str | None = None
+    speech_kind: WordSpeechKind
+    pronunciation: WordPronunciation
     kid_explanation: str
     example_sentence: str | None = None
     page_context: str | None = None

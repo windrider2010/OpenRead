@@ -85,6 +85,13 @@ const sampleWord: WordExplorerResult = {
   language: 'English',
   part_of_speech: 'describing word',
   pronunciation_hint: 'brayv',
+  speech_kind: 'ordinary_word',
+  pronunciation: {
+    phoneme_set: 'kokoro-v1.0',
+    language_code: 'a',
+    phonemes: 'bɹˈAv',
+    confidence: 0.98,
+  },
   kid_explanation: 'Brave means you try even when something feels a little scary.',
   example_sentence: 'The brave rabbit hopped across the bridge.',
   page_context: 'The word is centered near the rabbit.',
