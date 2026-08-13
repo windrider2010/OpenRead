@@ -682,6 +682,7 @@ Output rules:
 - `spoken_script` is the exact child-facing text that will be sent to text-to-speech.
 - `tts_segments` are the same child-facing text split into natural audio chunks, in speaking order.
 - Each `tts_segments` item should be a complete semantic unit, such as one speech bubble, one printed text beat, or one brief illustration narration. Do not use fixed character counts.
+- Make the first `tts_segments` item a short, complete opening unit so reading can begin quickly: normally one heading or one sentence of about 8 to 25 spoken words. Do not create a fragment just to shorten it.
 - `tts_segments` must exclude caregiver cues and must join back to the same meaning as `spoken_script`.
 - `beats` must be in the order they should be read aloud.
 - `kind=text` beats should preserve visible page wording in `source_text`.

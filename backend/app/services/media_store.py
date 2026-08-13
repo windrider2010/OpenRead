@@ -24,16 +24,58 @@ class MediaStore:
         self.root_dir.mkdir(parents=True, exist_ok=True)
 
     def store_audio(self, *, request_id: str, audio_bytes: bytes, mime_type: str, text: str) -> MediaAsset:
-        self.cleanup_expired()
+        return self._store_audio(
+            asset_id=request_id,
+            request_id=request_id,
+            audio_bytes=audio_bytes,
+            mime_type=mime_type,
+            text=text,
+            run_cleanup=True,
+        )
+
+    def store_audio_segment(
+        self,
+        *,
+        request_id: str,
+        segment_index: int,
+        audio_bytes: bytes,
+        mime_type: str,
+        text: str,
+    ) -> MediaAsset:
+        return self._store_audio(
+            asset_id=_segment_asset_id(request_id, segment_index),
+            request_id=request_id,
+            audio_bytes=audio_bytes,
+            mime_type=mime_type,
+            text=text,
+            segment_index=segment_index,
+            run_cleanup=False,
+        )
+
+    def _store_audio(
+        self,
+        *,
+        asset_id: str,
+        request_id: str,
+        audio_bytes: bytes,
+        mime_type: str,
+        text: str,
+        segment_index: int | None = None,
+        run_cleanup: bool,
+    ) -> MediaAsset:
+        if run_cleanup:
+            self.cleanup_expired()
         expires_at = datetime.now(UTC) + timedelta(seconds=self.ttl_seconds)
         created_at = datetime.now(UTC).isoformat()
-        audio_path = self.root_dir / f"{request_id}.wav"
-        metadata_path = self.root_dir / f"{request_id}.json"
+        audio_path = self.root_dir / f"{asset_id}.wav"
+        metadata_path = self.root_dir / f"{asset_id}.json"
         audio_path.write_bytes(audio_bytes)
         metadata_path.write_text(
             json.dumps(
                 {
                     "request_id": request_id,
+                    "asset_id": asset_id,
+                    "segment_index": segment_index,
                     "mime_type": mime_type,
                     "created_at": created_at,
                     "expires_at": expires_at.isoformat(),
@@ -44,7 +86,7 @@ class MediaStore:
             ),
             encoding="utf-8",
         )
-        if self.max_bytes is not None:
+        if run_cleanup and self.max_bytes is not None:
             self.cleanup_to_size_limit(protected_request_id=request_id)
         return MediaAsset(
             request_id=request_id,
@@ -56,9 +98,14 @@ class MediaStore:
         )
 
     def get_asset(self, request_id: str) -> MediaAsset | None:
-        self.cleanup_expired()
-        audio_path = self.root_dir / f"{request_id}.wav"
-        metadata_path = self.root_dir / f"{request_id}.json"
+        return self._get_asset(request_id)
+
+    def get_audio_segment(self, request_id: str, segment_index: int) -> MediaAsset | None:
+        return self._get_asset(_segment_asset_id(request_id, segment_index))
+
+    def _get_asset(self, asset_id: str) -> MediaAsset | None:
+        audio_path = self.root_dir / f"{asset_id}.wav"
+        metadata_path = self.root_dir / f"{asset_id}.json"
         if not audio_path.exists() or not metadata_path.exists():
             return None
         payload = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -68,7 +115,7 @@ class MediaStore:
             _unlink_if_exists(metadata_path)
             return None
         return MediaAsset(
-            request_id=request_id,
+            request_id=payload.get("request_id", asset_id),
             audio_path=audio_path,
             metadata_path=metadata_path,
             mime_type=payload.get("mime_type", "audio/wav"),
@@ -150,3 +197,9 @@ def _is_expired(expires_at: str) -> bool:
 def _unlink_if_exists(path: Path) -> None:
     if path.exists():
         path.unlink()
+
+
+def _segment_asset_id(request_id: str, segment_index: int) -> str:
+    if segment_index < 0:
+        raise ValueError("segment_index must be non-negative.")
+    return f"{request_id}.segment-{segment_index:04d}"

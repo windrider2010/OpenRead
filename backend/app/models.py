@@ -49,6 +49,15 @@ class ReadJobAcceptedResponse(BaseModel):
     status: Literal["queued", "processing", "completed", "failed"]
 
 
+class ReadAudioSegment(BaseModel):
+    segment_index: int = Field(ge=0)
+    segment_id: str
+    text: str
+    audio_url: str
+    mime_type: str = "audio/wav"
+    expires_at: str
+
+
 class ReadJobStatusResponse(BaseModel):
     request_id: str
     status: Literal["queued", "processing", "completed", "failed"]
@@ -59,6 +68,7 @@ class ReadJobStatusResponse(BaseModel):
     expires_at: str | None = None
     paragraphs_total: int = 0
     paragraphs_completed: int = 0
+    audio_segments: list[ReadAudioSegment] = Field(default_factory=list)
     error: str | None = None
     story: "StoryCompilation | None" = None
     timings: dict[str, float] = Field(default_factory=dict)

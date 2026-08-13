@@ -82,6 +82,19 @@ class BlockingTtsService(FakeTtsService):
         return super().synthesize_text(text, lang_hint)
 
 
+class BlockAfterFirstSegmentTtsService(FakeTtsService):
+    def __init__(self) -> None:
+        super().__init__()
+        self.second_started = threading.Event()
+        self.release_second = threading.Event()
+
+    def synthesize_text(self, text: str, lang_hint: str | None = None) -> SynthesizedAudio:
+        if len(self.calls) == 1:
+            self.second_started.set()
+            self.release_second.wait(timeout=2)
+        return super().synthesize_text(text, lang_hint)
+
+
 class FakeStoryCompilerService:
     def __init__(self, *, provider: CompilerProvider = "google_genai") -> None:
         self.provider = provider
@@ -440,6 +453,48 @@ def test_read_job_endpoint_surfaces_story_before_audio_completion(tmp_path: Path
         blocking_tts.release.set()
         completed = _wait_for_job_completion(client, request_id)
         assert completed["status"] == "completed"
+
+
+def test_read_job_publishes_first_audio_segment_before_remaining_tts_finishes(tmp_path: Path) -> None:
+    blocking_tts = BlockAfterFirstSegmentTtsService()
+    app = create_app(
+        ocr_service=FakeOcrService(),
+        story_compiler_service=FakeStoryCompilerService(),
+        word_explorer_service=FakeWordExplorerService(),
+        tts_service=blocking_tts,
+        media_store=MediaStore(tmp_path / "media", ttl_seconds=3600),
+    )
+
+    with TestClient(app) as client:
+        start_response = client.post(
+            "/api/read/jobs",
+            files={"image": ("page.jpg", _sample_image_bytes(), "image/jpeg")},
+        )
+        request_id = start_response.json()["request_id"]
+        assert blocking_tts.second_started.wait(timeout=1)
+
+        progress = client.get(f"/api/read/jobs/{request_id}").json()
+        assert progress["status"] == "processing"
+        assert progress["paragraphs_completed"] == 1
+        assert progress["paragraphs_total"] == 2
+        assert len(progress["audio_segments"]) == 1
+        first_segment = progress["audio_segments"][0]
+        assert first_segment["segment_index"] == 0
+        assert first_segment["segment_id"] == "segment-1"
+        assert first_segment["text"] == "Hello world."
+        assert first_segment["audio_url"] == f"http://testserver/media/audio/{request_id}/segments/0"
+        assert progress["timings"]["tts_first_segment_ms"] >= 0
+        assert progress["timings"]["time_to_first_audio_ms"] >= progress["timings"]["tts_first_segment_ms"]
+
+        segment_response = client.get(first_segment["audio_url"])
+        assert segment_response.status_code == 200
+        assert segment_response.content.startswith(b"RIFF")
+
+        blocking_tts.release_second.set()
+        completed = _wait_for_job_completion(client, request_id)
+        assert completed["status"] == "completed"
+        assert len(completed["audio_segments"]) == 2
+        assert completed["audio_url"].endswith(f"/media/audio/{request_id}")
 
 
 def test_read_job_endpoint_ocr_assisted_mode_invokes_ocr_before_compiler(tmp_path: Path) -> None:

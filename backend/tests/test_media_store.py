@@ -25,3 +25,21 @@ def test_media_store_prunes_oldest_assets_when_over_size_limit(tmp_path: Path) -
     assert second.audio_path.exists()
     assert store.get_asset("first") is None
     assert store.get_asset("second") is not None
+
+
+def test_media_store_serves_individual_audio_segments(tmp_path: Path) -> None:
+    store = MediaStore(tmp_path, ttl_seconds=3600)
+    stored = store.store_audio_segment(
+        request_id="read123",
+        segment_index=2,
+        audio_bytes=b"segment-wav",
+        mime_type="audio/wav",
+        text="Third part.",
+    )
+
+    loaded = store.get_audio_segment("read123", 2)
+
+    assert stored.audio_path.name == "read123.segment-0002.wav"
+    assert loaded is not None
+    assert loaded.audio_path.read_bytes() == b"segment-wav"
+    assert loaded.text == "Third part."

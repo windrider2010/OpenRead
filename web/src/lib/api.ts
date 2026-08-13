@@ -52,6 +52,15 @@ export interface ReadPayload {
   story: StoryCompilation | null
 }
 
+export interface ReadAudioSegment {
+  segment_index: number
+  segment_id: string
+  text: string
+  audio_url: string
+  mime_type: string
+  expires_at: string
+}
+
 interface ReadJobAcceptedPayload {
   request_id: string
   status: 'queued' | 'processing' | 'completed' | 'failed'
@@ -67,6 +76,7 @@ export interface ReadJobProgressPayload {
   expires_at: string | null
   paragraphs_total: number
   paragraphs_completed: number
+  audio_segments?: ReadAudioSegment[]
   error: string | null
   story: StoryCompilation | null
   timings?: Record<string, number>
@@ -141,7 +151,8 @@ export interface WordJobProgressPayload {
   timings?: Record<string, number>
 }
 
-const JOB_POLL_INTERVAL_MS = 1500
+const JOB_POLL_INTERVAL_MS = 1000
+const FIRST_AUDIO_POLL_INTERVAL_MS = 500
 
 export async function submitReadRequest(
   blob: Blob,
@@ -220,7 +231,7 @@ async function waitForReadJob(
       throw new Error(payload.error || 'Read job failed.')
     }
 
-    await delay(JOB_POLL_INTERVAL_MS)
+    await delay(payload.audio_segments?.length ? JOB_POLL_INTERVAL_MS : FIRST_AUDIO_POLL_INTERVAL_MS)
   }
 }
 

@@ -20,7 +20,13 @@ vi.mock('./lib/playback', () => ({
 import { submitReadRequest, submitWordRequest } from './lib/api'
 import { captureVideoFrame, waitForVideoMetadata } from './lib/capture'
 import { attemptPlayback } from './lib/playback'
-import type { ReadPayload, StoryCompilation, WordExplorerResult, WordPayload } from './lib/api'
+import type {
+  ReadJobProgressPayload,
+  ReadPayload,
+  StoryCompilation,
+  WordExplorerResult,
+  WordPayload,
+} from './lib/api'
 
 const getUserMedia = vi.fn()
 const stopTrack = vi.fn()
@@ -397,6 +403,16 @@ describe('App', () => {
             expires_at: null,
             paragraphs_total: 3,
             paragraphs_completed: 1,
+            audio_segments: [
+              {
+                segment_index: 0,
+                segment_id: 'segment-1',
+                text: 'hello world',
+                audio_url: '/media/audio/req-1/segments/0',
+                mime_type: 'audio/wav',
+                expires_at: '2026-04-14T00:00:00Z',
+              },
+            ],
             error: null,
             story: sampleStory,
           })
@@ -413,10 +429,101 @@ describe('App', () => {
     expect(wrapper.text()).toContain('The moon glows over the boat.')
     expect(wrapper.text()).toContain('Questions to Ask')
     expect(wrapper.text()).toContain('Ask what might happen next.')
-    expect(wrapper.text()).toContain('1/3 audio parts')
+    expect(wrapper.text()).toContain('1/3 parts ready')
 
     resolveRequest?.(sampleReadPayload)
     await flushPromises()
+  })
+
+  it('starts the first ready audio part before the read job completes and continues in order', async () => {
+    let resolveRequest: ((value: typeof sampleReadPayload) => void) | undefined
+    let emitProgress: ((payload: ReadJobProgressPayload) => void) | undefined
+    vi.mocked(captureVideoFrame).mockResolvedValue(new Blob(['img'], { type: 'image/jpeg' }))
+    vi.mocked(attemptPlayback).mockResolvedValue(false)
+    vi.mocked(submitReadRequest).mockImplementation(
+      (_blob, _langHint, _compilerMode, onProgress) =>
+        new Promise((resolve) => {
+          emitProgress = onProgress
+          onProgress?.({
+            request_id: 'req-1',
+            status: 'processing',
+            stage: 'tts',
+            text: 'First part. Second part.',
+            audio_url: null,
+            mime_type: null,
+            expires_at: null,
+            paragraphs_total: 2,
+            paragraphs_completed: 1,
+            audio_segments: [
+              {
+                segment_index: 0,
+                segment_id: 'segment-1',
+                text: 'First part.',
+                audio_url: '/media/audio/req-1/segments/0',
+                mime_type: 'audio/wav',
+                expires_at: '2026-04-14T00:00:00Z',
+              },
+            ],
+            error: null,
+            story: sampleStory,
+          })
+          resolveRequest = resolve
+        }),
+    )
+
+    const wrapper = mountAppWithCamera()
+    await openCamera(wrapper)
+    await capturePage(wrapper)
+
+    expect(wrapper.get('[data-testid="incremental-audio"]').attributes('src')).toBe(
+      '/media/audio/req-1/segments/0',
+    )
+    expect(attemptPlayback).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('Reading aloud while the rest gets ready')
+
+    emitProgress?.({
+      request_id: 'req-1',
+      status: 'processing',
+      stage: 'tts',
+      text: 'First part. Second part.',
+      audio_url: null,
+      mime_type: null,
+      expires_at: null,
+      paragraphs_total: 2,
+      paragraphs_completed: 2,
+      audio_segments: [
+        {
+          segment_index: 0,
+          segment_id: 'segment-1',
+          text: 'First part.',
+          audio_url: '/media/audio/req-1/segments/0',
+          mime_type: 'audio/wav',
+          expires_at: '2026-04-14T00:00:00Z',
+        },
+        {
+          segment_index: 1,
+          segment_id: 'segment-2',
+          text: 'Second part.',
+          audio_url: '/media/audio/req-1/segments/1',
+          mime_type: 'audio/wav',
+          expires_at: '2026-04-14T00:00:00Z',
+        },
+      ],
+      error: null,
+      story: sampleStory,
+    })
+    await flushPromises()
+    await wrapper.get('[data-testid="incremental-audio"]').trigger('ended')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="incremental-audio"]').attributes('src')).toBe(
+      '/media/audio/req-1/segments/1',
+    )
+    expect(attemptPlayback).toHaveBeenCalledTimes(2)
+
+    resolveRequest?.(sampleReadPayload)
+    await flushPromises()
+    expect(attemptPlayback).toHaveBeenCalledTimes(2)
   })
 
   it('shows a start reading button when autoplay is rejected', async () => {

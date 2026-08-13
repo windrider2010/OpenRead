@@ -325,6 +325,7 @@ def synthesize_text_segments(
     lang_hint: str | None = None,
     *,
     progress_callback: Callable[[int, int], None] | None = None,
+    segment_callback: Callable[[int, int, SynthesizedAudio], None] | None = None,
 ) -> SynthesizedAudio:
     paragraphs = [segment.strip() for segment in segments if segment.strip()]
     if not paragraphs:
@@ -335,7 +336,10 @@ def synthesize_text_segments(
 
     clips: list[SynthesizedAudio] = []
     for index, paragraph in enumerate(paragraphs, start=1):
-        clips.append(tts_service.synthesize_text(paragraph, lang_hint))
+        clip = tts_service.synthesize_text(paragraph, lang_hint)
+        clips.append(clip)
+        if segment_callback is not None:
+            segment_callback(index - 1, len(paragraphs), clip)
         if progress_callback is not None:
             progress_callback(index, len(paragraphs))
     return concatenate_synthesized_audio(clips)

@@ -97,7 +97,9 @@ Phone camera
         -> ocr_assisted: PaddleOCR blocks plus image to Gemma
      -> validated StoryCompilation JSON
      -> Kokoro TTS receives spoken_script only
-     -> mobile UI shows audio, large text, reading order, and questions
+     -> Kokoro publishes each ready story segment for immediate playback
+     -> mobile UI reads queued segments while the remaining audio is generated
+     -> final combined WAV remains available for replay
   -> Explore Word: POST /api/word/jobs
      -> image validation and normalization
      -> Browser target crop keeps the selected word and nearby context
@@ -144,9 +146,10 @@ Vite defaults to `http://localhost:5173` and proxies `/api`, `/media`, and `/hea
 - The mobile UI captures a JPEG from the visible camera crop and submits it to `POST /api/read/jobs` with `lang_hint=bilingual` and `compiler_mode=gemma_vision` by default.
 - `POST /api/read/jobs` accepts either `image` or `text`, never both, and returns `202` with a `request_id`.
 - Image jobs run through the OpenRead story compiler before TTS. `gemma_vision` sends the image directly to Gemma; `ocr_assisted` runs PaddleOCR first and sends OCR blocks plus the image to Gemma. Cerebras is the default inference provider; set `STORY_COMPILER_PROVIDER=google_genai` to switch page reads back to Google GenAI.
-- The UI polls `GET /api/read/jobs/{request_id}` every 1.5 seconds. Job statuses are `queued`, `processing`, `completed`, and `failed`; stages are `queued`, `story_compile`, `ocr`, `tts`, `completed`, and `failed`.
+- The UI polls `GET /api/read/jobs/{request_id}` more frequently until the first audio is ready, then continues at a lower rate while queued segments are synthesized. Job statuses are `queued`, `processing`, `completed`, and `failed`; stages are `queued`, `story_compile`, `ocr`, `tts`, `completed`, and `failed`.
+- During Read Page synthesis, `audio_segments` exposes each completed Kokoro segment with an individual URL. The mobile player starts the first ready segment and advances through the queue without waiting for the entire page.
 - Read and Word Explorer job status payloads include millisecond `timings` for normalization, queue wait, Gemma processing, TTS, media storage, and total request time.
-- Completed jobs return the compiled `spoken_script` as `text`, the structured `story` payload, and `/media/audio/{request_id}`. Audio is WAV at 24 kHz and expires according to `MEDIA_TTL_SECONDS`.
+- Completed jobs return the compiled `spoken_script` as `text`, the structured `story` payload, all ready `audio_segments`, and the final combined `/media/audio/{request_id}` asset. Audio is WAV at 24 kHz and expires according to `MEDIA_TTL_SECONDS`.
 - `POST /api/word/jobs` accepts an uploaded `image` plus optional `lang_hint` and returns `202` with a `request_id`.
 - Word jobs crop the normalized image around the camera target, then use the configured Gemma Word Explorer provider to identify the centered printed word, explain it for a child, and return a structured `word` payload. Cerebras is the default; set `WORD_EXPLORER_PROVIDER=google_genai` to switch Word Explorer back to Google GenAI.
 - Word Explorer makes one vision request. The exact photographed form remains visible in `selected_word`, while Gemma supplies a separate required `pronunciation` object for the isolated word. OpenRead validates those phonemes against Kokoro and fails the job on missing, uncertain, malformed, or unsupported pronunciation instead of silently substituting another reading.
@@ -164,7 +167,7 @@ The default UI is intentionally simple:
 - a rectangular center target in `Explore Word`, so selecting a word does not require a pen or finger
 - large generated text for follow-along reading
 - large word, meaning, and example text in Word Explorer mode
-- audio player when synthesis completes
+- incremental audio playback as soon as the first story segment is ready, followed by the final replay player
 - plain labels: `Reading Order` and `Questions to Ask`
 
 The app does not expose the model selector in the caregiver UI. The default read-page compiler mode is `gemma_vision`; `ocr_assisted` remains available through the API and benchmark script.

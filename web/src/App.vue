@@ -6,6 +6,7 @@ import {
   submitReadRequest,
   submitWordRequest,
   type ReaderMode,
+  type ReadAudioSegment,
   type ReadJobProgressPayload,
   type StoryCompilation,
   type WordExplorerResult,
@@ -17,6 +18,7 @@ import { attemptPlayback } from './lib/playback'
 const videoRef = ref<HTMLVideoElement | null>(null)
 const wordTargetRef = ref<HTMLElement | null>(null)
 const audioRef = ref<HTMLAudioElement | null>(null)
+const incrementalAudioRef = ref<HTMLAudioElement | null>(null)
 const activeStream = ref<MediaStream | null>(null)
 
 const cameraReady = ref(false)
@@ -33,6 +35,11 @@ const story = ref<StoryCompilation | null>(null)
 const wordResult = ref<WordExplorerResult | null>(null)
 const paragraphsTotal = ref(0)
 const paragraphsCompleted = ref(0)
+const readyAudioSegments = ref<ReadAudioSegment[]>([])
+const currentAudioSegment = ref<ReadAudioSegment | null>(null)
+const nextAudioSegmentCursor = ref(0)
+const readJobComplete = ref(false)
+const incrementalPlaybackFinished = ref(false)
 const currentPath = ref(normalizeRoutePath(window.location.pathname))
 
 const activeRoute = computed(() => {
@@ -65,6 +72,10 @@ const storyTitle = computed(() => {
 const storyBeats = computed(() => story.value?.beats ?? [])
 const caregiverCues = computed(() => story.value?.caregiver_cues ?? [])
 const hasResult = computed(() => Boolean(spokenText.value || audioUrl.value || story.value || wordResult.value))
+const hasIncrementalAudio = computed(() => readyAudioSegments.value.length > 0)
+const incrementalPlaybackActive = computed(
+  () => readerMode.value === 'read_page' && hasIncrementalAudio.value && !incrementalPlaybackFinished.value,
+)
 const actionDisabled = computed(() => requestingCamera.value || isSubmitting.value)
 const modeHint = computed(() =>
   readerMode.value === 'explore_word'
@@ -73,11 +84,19 @@ const modeHint = computed(() =>
 )
 
 const progressLabel = computed(() => {
+  if (needsManualPlay.value) {
+    return 'Tap to begin'
+  }
   if (isSubmitting.value && paragraphsTotal.value > 0) {
-    return `${paragraphsCompleted.value}/${paragraphsTotal.value} audio parts`
+    return hasIncrementalAudio.value
+      ? `${paragraphsCompleted.value}/${paragraphsTotal.value} parts ready`
+      : 'Preparing the first words'
+  }
+  if (incrementalPlaybackActive.value) {
+    return 'Reading aloud'
   }
   if (audioUrl.value) {
-    return needsManualPlay.value ? 'Tap to begin' : 'Ready to read'
+    return 'Ready to read'
   }
   if (isSubmitting.value) {
     return readerMode.value === 'explore_word' ? 'Finding word' : 'Understanding page'
@@ -184,11 +203,14 @@ async function captureAndRead() {
       recognizedText.value = result.text
       story.value = result.story
       audioUrl.value = result.audio_url
-      statusMessage.value = 'Audio is ready.'
+      readJobComplete.value = true
+      statusMessage.value = hasIncrementalAudio.value ? 'Reading aloud.' : 'Audio is ready.'
     }
 
     await nextTick()
-    if (audioRef.value) {
+    if (readerMode.value === 'explore_word' && audioRef.value) {
+      needsManualPlay.value = await attemptPlayback(audioRef.value)
+    } else if (!hasIncrementalAudio.value && audioRef.value) {
       needsManualPlay.value = await attemptPlayback(audioRef.value)
     }
   } catch (error) {
@@ -200,12 +222,19 @@ async function captureAndRead() {
 }
 
 function clearResult() {
+  incrementalAudioRef.value?.pause()
+  audioRef.value?.pause()
   recognizedText.value = ''
   audioUrl.value = ''
   story.value = null
   wordResult.value = null
   paragraphsTotal.value = 0
   paragraphsCompleted.value = 0
+  readyAudioSegments.value = []
+  currentAudioSegment.value = null
+  nextAudioSegmentCursor.value = 0
+  readJobComplete.value = false
+  incrementalPlaybackFinished.value = false
 }
 
 function applyReadProgress(progress: ReadJobProgressPayload) {
@@ -218,6 +247,8 @@ function applyReadProgress(progress: ReadJobProgressPayload) {
   if (progress.story) {
     story.value = progress.story
   }
+  syncReadyAudioSegments(progress.audio_segments ?? [])
+  readJobComplete.value = progress.status === 'completed'
 
   if (progress.stage === 'story_compile') {
     statusMessage.value = 'Finding the story order...'
@@ -228,11 +259,14 @@ function applyReadProgress(progress: ReadJobProgressPayload) {
     return
   }
   if (progress.stage === 'tts') {
-    statusMessage.value = 'Building the read-aloud voice...'
+    statusMessage.value = hasIncrementalAudio.value
+      ? 'Reading aloud while the rest gets ready...'
+      : 'Making the first words speak...'
     return
   }
   if (progress.stage === 'completed') {
-    statusMessage.value = 'Audio is ready.'
+    statusMessage.value = hasIncrementalAudio.value ? 'Reading aloud.' : 'Audio is ready.'
+    finishIncrementalPlaybackIfDone()
     return
   }
   if (progress.stage === 'failed') {
@@ -241,6 +275,57 @@ function applyReadProgress(progress: ReadJobProgressPayload) {
     return
   }
   statusMessage.value = 'Waiting for the reader...'
+}
+
+function syncReadyAudioSegments(segments: ReadAudioSegment[]) {
+  const knownIndexes = new Set(readyAudioSegments.value.map((segment) => segment.segment_index))
+  const additions = segments.filter((segment) => !knownIndexes.has(segment.segment_index))
+  if (!additions.length) {
+    return
+  }
+
+  readyAudioSegments.value = [...readyAudioSegments.value, ...additions].sort(
+    (left, right) => left.segment_index - right.segment_index,
+  )
+  void startNextAudioSegment()
+}
+
+async function startNextAudioSegment() {
+  if (currentAudioSegment.value || nextAudioSegmentCursor.value >= readyAudioSegments.value.length) {
+    finishIncrementalPlaybackIfDone()
+    return
+  }
+
+  currentAudioSegment.value = readyAudioSegments.value[nextAudioSegmentCursor.value] ?? null
+  nextAudioSegmentCursor.value += 1
+  await nextTick()
+  if (!incrementalAudioRef.value) {
+    return
+  }
+
+  needsManualPlay.value = await attemptPlayback(incrementalAudioRef.value)
+  if (!needsManualPlay.value) {
+    statusMessage.value = readJobComplete.value
+      ? 'Reading aloud.'
+      : 'Reading aloud while the rest gets ready...'
+  }
+}
+
+function handleAudioSegmentEnded() {
+  currentAudioSegment.value = null
+  needsManualPlay.value = false
+  void startNextAudioSegment()
+}
+
+function finishIncrementalPlaybackIfDone() {
+  if (
+    readJobComplete.value &&
+    !currentAudioSegment.value &&
+    nextAudioSegmentCursor.value >= readyAudioSegments.value.length
+  ) {
+    incrementalPlaybackFinished.value = true
+    statusMessage.value = 'Story finished. Ready to play again.'
+  }
 }
 
 function applyWordProgress(progress: WordJobProgressPayload) {
@@ -275,10 +360,17 @@ function applyWordProgress(progress: WordJobProgressPayload) {
 }
 
 async function playAudio() {
-  if (!audioRef.value) {
-    return
+  if (incrementalPlaybackActive.value) {
+    if (!currentAudioSegment.value) {
+      await startNextAudioSegment()
+      return
+    }
+    if (incrementalAudioRef.value) {
+      needsManualPlay.value = await attemptPlayback(incrementalAudioRef.value)
+    }
+  } else if (audioRef.value) {
+    needsManualPlay.value = await attemptPlayback(audioRef.value)
   }
-  needsManualPlay.value = await attemptPlayback(audioRef.value)
 }
 
 function pageMomentLabel(kind: string) {
@@ -474,7 +566,18 @@ onBeforeUnmount(() => {
         </button>
 
         <audio
-          v-if="audioUrl"
+          v-if="incrementalPlaybackActive"
+          ref="incrementalAudioRef"
+          class="audio-player"
+          controls
+          :src="currentAudioSegment?.audio_url"
+          :aria-label="`Current audio part for ${storyTitle}`"
+          data-testid="incremental-audio"
+          @ended="handleAudioSegmentEnded"
+        ></audio>
+
+        <audio
+          v-else-if="audioUrl"
           ref="audioRef"
           class="audio-player"
           controls

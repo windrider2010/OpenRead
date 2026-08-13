@@ -21,6 +21,7 @@ from app.models import (
     HealthResponse,
     OcrBlock,
     OcrResponse,
+    ReadAudioSegment,
     ReadJobAcceptedResponse,
     ReadJobStatusResponse,
     ReadResponse,
@@ -49,6 +50,7 @@ from app.services.story_compiler import (
 )
 from app.services.tts_service import (
     KokoroTtsService,
+    SynthesizedAudio,
     TtsService,
     synthesize_prepared_speech_segments,
     synthesize_text_in_paragraphs,
@@ -83,6 +85,15 @@ class ReadConcurrencyGate:
 
 
 @dataclass(slots=True)
+class ReadyReadAudioSegment:
+    segment_index: int
+    segment_id: str
+    text: str
+    mime_type: str
+    expires_at: str
+
+
+@dataclass(slots=True)
 class ReadJob:
     request_id: str
     status: str
@@ -101,6 +112,7 @@ class ReadJob:
     expires_at: str | None = None
     paragraphs_total: int = 0
     paragraphs_completed: int = 0
+    audio_segments: list[ReadyReadAudioSegment] = field(default_factory=list)
     error: str | None = None
     request_started_perf: float = field(default_factory=perf_counter, repr=False)
     enqueued_perf: float = field(default_factory=perf_counter, repr=False)
@@ -306,12 +318,46 @@ class ReadJobManager:
                     progress_job.updated_at = datetime.now(UTC)
 
             tts_started = perf_counter()
+
+            def on_tts_segment(segment_index: int, total: int, clip: SynthesizedAudio) -> None:
+                segment = story.tts_segments[segment_index]
+                asset = app.state.media_store.store_audio_segment(
+                    request_id=request_id,
+                    segment_index=segment_index,
+                    audio_bytes=clip.audio_bytes,
+                    mime_type=clip.mime_type,
+                    text=segment.text,
+                )
+                with self._lock:
+                    progress_job = self._jobs.get(request_id)
+                    if progress_job is None:
+                        return
+                    progress_job.audio_segments.append(
+                        ReadyReadAudioSegment(
+                            segment_index=segment_index,
+                            segment_id=segment.segment_id,
+                            text=segment.text,
+                            mime_type=clip.mime_type,
+                            expires_at=asset.expires_at,
+                        )
+                    )
+                    progress_job.paragraphs_total = total
+                    progress_job.paragraphs_completed = segment_index + 1
+                    progress_job.updated_at = datetime.now(UTC)
+                    if segment_index == 0:
+                        progress_job.timings["tts_first_segment_ms"] = _elapsed_ms(tts_started)
+                        progress_job.timings["time_to_first_audio_ms"] = round(
+                            (perf_counter() - progress_job.request_started_perf) * 1000,
+                            3,
+                        )
+
             audio = await asyncio.to_thread(
                 synthesize_text_segments,
                 app.state.tts_service,
                 tts_segments,
                 lang_hint,
                 progress_callback=on_tts_progress,
+                segment_callback=on_tts_segment,
             )
             with self._lock:
                 timing_job = self._jobs.get(request_id)
@@ -915,6 +961,23 @@ def create_app(
         audio_url = None
         if job.status == "completed":
             audio_url = str(request.url_for("get_audio_asset", request_id=request_id))
+        audio_segments = [
+            ReadAudioSegment(
+                segment_index=segment.segment_index,
+                segment_id=segment.segment_id,
+                text=segment.text,
+                audio_url=str(
+                    request.url_for(
+                        "get_audio_segment",
+                        request_id=request_id,
+                        segment_index=segment.segment_index,
+                    )
+                ),
+                mime_type=segment.mime_type,
+                expires_at=segment.expires_at,
+            )
+            for segment in job.audio_segments
+        ]
         return ReadJobStatusResponse(
             request_id=job.request_id,
             status=job.status,  # type: ignore[arg-type]
@@ -925,6 +988,7 @@ def create_app(
             expires_at=job.expires_at,
             paragraphs_total=job.paragraphs_total,
             paragraphs_completed=job.paragraphs_completed,
+            audio_segments=audio_segments,
             error=job.error,
             story=job.story,
             timings=job.timings,
@@ -980,6 +1044,20 @@ def create_app(
         if asset is None:
             raise HTTPException(status_code=404, detail="Audio asset not found or expired.")
         return FileResponse(asset.audio_path, media_type=asset.mime_type, filename=f"{request_id}.wav")
+
+    @app.get(
+        "/media/audio/{request_id}/segments/{segment_index}",
+        name="get_audio_segment",
+    )
+    async def get_audio_segment(request_id: str, segment_index: int) -> FileResponse:
+        asset = app.state.media_store.get_audio_segment(request_id, segment_index)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Audio segment not found or expired.")
+        return FileResponse(
+            asset.audio_path,
+            media_type=asset.mime_type,
+            filename=f"{request_id}-segment-{segment_index}.wav",
+        )
 
     _register_spa_routes(app)
     return app
