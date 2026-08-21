@@ -117,7 +117,7 @@ def test_kokoro_routes_french_text_and_phonemes_to_french_voice(monkeypatch) -> 
         device="cpu",
     )
 
-    service.synthesize_text("Le chat dort.", "fr")
+    service.synthesize_text("Le chat dort.", "f")
     service.synthesize_phonemes(phonemes, "f")
 
     assert text_calls == [("f", "ff_siwis", "Le chat dort.")]

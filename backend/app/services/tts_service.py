@@ -172,7 +172,7 @@ def _language_for_segment(
     if segment.script == "cjk":
         return "z", default_zh_voice
     normalized_hint = (lang_hint or "").strip().lower()
-    if normalized_hint in {"fr", "fr-fr", "french", "français", "francais"}:
+    if normalized_hint in {"f", "fr", "fr-fr", "french", "français", "francais"}:
         return "f", default_fr_voice
     return "a", default_en_voice
 
