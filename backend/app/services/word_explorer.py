@@ -19,7 +19,7 @@ from app.services.story_compiler import (
 )
 
 logger = logging.getLogger(__name__)
-_WORD_PROMPT_VERSION = "word-explorer-v3"
+_WORD_PROMPT_VERSION = "word-explorer-v4"
 
 
 class WordExplorerError(RuntimeError):
@@ -319,6 +319,20 @@ def _validated_word_result(result: WordExplorerResult) -> WordExplorerResult:
         raise ValueError("selected_word must identify the pointed printed word.")
     if not kid_explanation:
         raise ValueError("kid_explanation is required.")
+    french_equivalent = _clean_optional_text(result.french_equivalent)
+    example_sentence = _clean_optional_text(result.example_sentence)
+    english_translation = _clean_optional_text(result.english_translation)
+    grammatical_gender = _clean_optional_text(result.grammatical_gender)
+    usage_note = _clean_optional_text(result.usage_note)
+    if _is_french_result(result):
+        if result.pronunciation.language_code != "f":
+            raise ValueError("French words require pronunciation.language_code `f`.")
+        if not french_equivalent:
+            raise ValueError("french_equivalent is required for French words.")
+        if not example_sentence:
+            raise ValueError("example_sentence is required for French words.")
+        if not english_translation:
+            raise ValueError("english_translation is required for French words.")
     tts_segments = _word_tts_segments(result, selected_word=selected_word, kid_explanation=kid_explanation)
     spoken_script = _join_word_tts_segments(tts_segments)
     if not spoken_script:
@@ -327,6 +341,11 @@ def _validated_word_result(result: WordExplorerResult) -> WordExplorerResult:
         update={
             "selected_word": selected_word,
             "kid_explanation": kid_explanation,
+            "french_equivalent": french_equivalent,
+            "example_sentence": example_sentence,
+            "english_translation": english_translation,
+            "grammatical_gender": grammatical_gender,
+            "usage_note": usage_note,
             "spoken_script": spoken_script,
             "tts_segments": tts_segments,
         }
@@ -343,10 +362,25 @@ def _word_tts_segments(
         TtsSegment(segment_id="word", text=selected_word, kind="word", after_beat_id=None),
         TtsSegment(segment_id="meaning", text=kid_explanation, kind="meaning", after_beat_id=None),
     ]
+    french_equivalent = (result.french_equivalent or "").strip()
+    if french_equivalent:
+        segments.append(
+            TtsSegment(segment_id="french-equivalent", text=french_equivalent, kind="meaning", after_beat_id=None)
+        )
     example_sentence = (result.example_sentence or "").strip()
     if example_sentence:
         segments.append(TtsSegment(segment_id="example", text=example_sentence, kind="example", after_beat_id=None))
     return segments
+
+
+def _is_french_result(result: WordExplorerResult) -> bool:
+    language = (result.language or "").strip().lower()
+    return result.pronunciation.language_code == "f" or language in {"fr", "fr-fr", "french", "français", "francais"}
+
+
+def _clean_optional_text(value: str | None) -> str | None:
+    cleaned = (value or "").strip()
+    return cleaned or None
 
 
 def _join_word_tts_segments(segments: list[TtsSegment]) -> str:
@@ -394,16 +428,21 @@ Output rules:
 - `speech_kind` must classify the selected item as `ordinary_word`, `uncommon_word`, `proper_name`, `onomatopoeia`, `acronym`, `letter_sequence`, or `nonverbal_expression`.
 - `pronunciation` is required and controls only the isolated first audio segment. It must describe how the selected item should be heard, independent of capitalization or decorative typography.
 - `pronunciation.phoneme_set` must be `kokoro-v1.0`.
-- `pronunciation.language_code` must be `a` for American English phonemes and voice, or `z` for Mandarin Chinese phonemes and voice.
+- `pronunciation.language_code` must be `a` for American English, `f` for French, or `z` for Mandarin Chinese phonemes and voice.
 - `pronunciation.phonemes` must contain only the raw Kokoro/Misaki-compatible phoneme sequence. Do not return IPA slashes, brackets, markdown, labels, respelling, punctuation, or explanatory text in this field.
 - Use natural word pronunciation for uncommon words and names. For onomatopoeia and nonverbal expressions, encode the intended vocal sound rather than alphabet letter names.
 - Spell individual letters only when `speech_kind` is `acronym` or `letter_sequence`.
 - `pronunciation.confidence` must be 0 to 1 and must measure confidence in the phoneme sequence, separately from visual recognition confidence.
-- `kid_explanation` should be one or two simple sentences.
+- For a French word, `kid_explanation` must be a simple English meaning for a young learner.
+- For a French word, `french_equivalent` is required and should be a short child-friendly French synonym or plain-French explanation.
+- For a French word, `example_sentence` is required, must be a short natural French sentence, and `english_translation` must contain its faithful English translation.
+- For a French word, `grammatical_gender` may be `masculine`, `feminine`, or null when gender is not relevant or uncertain.
+- `usage_note` is optional. Use it for one short, useful English note about common French usage; otherwise return null.
+- For non-French words, `kid_explanation` should be one or two simple sentences and the French-specific fields may be null.
 - `example_sentence` should be short and use the word naturally when useful.
 - `page_context` should briefly say how the word appears on this page when useful.
-- `spoken_script` should say the word, then the kid-friendly meaning, and may include the example sentence.
-- `tts_segments` may be returned, but OpenRead will normalize their display text to predictable chunks: word first, meaning second, example third. The first audio chunk uses `pronunciation.phonemes`, not `selected_word`.
+- For French, `spoken_script` should say the French word, English meaning, French equivalent, and French example. The English example translation and grammar notes are displayed only and must not be spoken.
+- `tts_segments` may be returned, but OpenRead will normalize them. The first audio chunk uses `pronunciation.phonemes`, not `selected_word`.
 - `confidence` must be 0 to 1.
 - `diagnostics.mode` must be "gemma_vision".
 - `diagnostics.pointing_evidence` should briefly describe why you chose that word, such as "the word crosses the exact center of the crop".

@@ -90,6 +90,40 @@ def test_kokoro_synthesizes_validated_raw_phonemes(monkeypatch) -> None:
     assert audio.audio_bytes.startswith(b"RIFF")
 
 
+def test_kokoro_routes_french_text_and_phonemes_to_french_voice(monkeypatch) -> None:
+    tts_service._PIPELINES.clear()
+    text_calls: list[tuple[str, str, str]] = []
+    phoneme_calls: list[tuple[str, str, str]] = []
+    phonemes = "\u0283a"
+
+    class FakePipeline:
+        def __init__(self, *, lang_code: str, repo_id: str, device: str) -> None:
+            self.lang_code = lang_code
+            self.model = SimpleNamespace(vocab={character: index for index, character in enumerate(phonemes)})
+
+        def __call__(self, text: str, *, voice: str, speed: float):
+            text_calls.append((self.lang_code, voice, text))
+            return [SimpleNamespace(audio=[0.0, 0.0])]
+
+        def generate_from_tokens(self, value: str, *, voice: str, speed: float):
+            phoneme_calls.append((self.lang_code, voice, value))
+            return [SimpleNamespace(audio=[0.0, 0.0])]
+
+    monkeypatch.setitem(__import__("sys").modules, "kokoro", SimpleNamespace(KPipeline=FakePipeline))
+    service = tts_service.KokoroTtsService(
+        default_en_voice="af_heart",
+        default_fr_voice="ff_siwis",
+        default_zh_voice="zf_xiaobei",
+        device="cpu",
+    )
+
+    service.synthesize_text("Le chat dort.", "fr")
+    service.synthesize_phonemes(phonemes, "f")
+
+    assert text_calls == [("f", "ff_siwis", "Le chat dort.")]
+    assert phoneme_calls == [("f", "ff_siwis", phonemes)]
+
+
 def test_kokoro_rejects_phonemes_missing_from_model_vocabulary(monkeypatch) -> None:
     tts_service._PIPELINES.clear()
 

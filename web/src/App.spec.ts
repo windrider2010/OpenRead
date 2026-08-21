@@ -99,7 +99,11 @@ const sampleWord: WordExplorerResult = {
     confidence: 0.98,
   },
   kid_explanation: 'Brave means you try even when something feels a little scary.',
+  french_equivalent: null,
   example_sentence: 'The brave rabbit hopped across the bridge.',
+  english_translation: null,
+  grammatical_gender: null,
+  usage_note: null,
   page_context: 'The word is centered near the rabbit.',
   spoken_script:
     'The word is brave. Brave means you try even when something feels a little scary. The brave rabbit hopped across the bridge.',
@@ -139,6 +143,36 @@ const sampleWordPayload: WordPayload = {
   mime_type: 'audio/wav',
   expires_at: '2026-04-14T00:00:00Z',
   word: sampleWord,
+}
+
+const sampleFrenchWord: WordExplorerResult = {
+  ...sampleWord,
+  selected_word: 'chat',
+  normalized_word: 'chat',
+  language: 'French',
+  part_of_speech: 'noun',
+  pronunciation_hint: 'sha',
+  pronunciation: {
+    phoneme_set: 'kokoro-v1.0',
+    language_code: 'f',
+    phonemes: '\u0283a',
+    confidence: 0.98,
+  },
+  kid_explanation: 'A cat, a small animal often kept as a pet.',
+  french_equivalent: 'Un petit f\u00e9lin domestique.',
+  example_sentence: 'Le chat dort sur le canap\u00e9.',
+  english_translation: 'The cat is sleeping on the couch.',
+  grammatical_gender: 'masculine',
+  usage_note: 'Use le chat for the general noun.',
+  spoken_script:
+    'chat. A cat, a small animal often kept as a pet. Un petit f\u00e9lin domestique. Le chat dort sur le canap\u00e9.',
+}
+
+const sampleFrenchWordPayload: WordPayload = {
+  ...sampleWordPayload,
+  request_id: 'word-fr-1',
+  text: sampleFrenchWord.spoken_script,
+  word: sampleFrenchWord,
 }
 
 function mountAppWithCamera() {
@@ -295,6 +329,31 @@ describe('App', () => {
     expect(wrapper.get('[data-testid="word-result"]').text()).toContain('brave')
     expect(wrapper.get('[data-testid="word-explanation"]').text()).toContain('Brave means')
     expect(wrapper.text()).toContain('The brave rabbit hopped across the bridge.')
+  })
+
+  it('shows French pronunciation guidance, bilingual meaning, and translated example', async () => {
+    vi.mocked(captureVideoFrame).mockResolvedValue(new Blob(['img'], { type: 'image/jpeg' }))
+    vi.mocked(submitWordRequest).mockResolvedValue(sampleFrenchWordPayload)
+
+    const wrapper = mountAppWithCamera()
+    await wrapper.findAll('.mode-toggle button')[1]!.trigger('click')
+    await openCamera(wrapper)
+    await capturePage(wrapper)
+
+    const result = wrapper.get('[data-testid="word-result"]')
+    expect(result.text()).toContain('chat')
+    expect(result.text()).toContain('Meaning in English')
+    expect(result.text()).toContain('A cat, a small animal often kept as a pet.')
+    expect(result.text()).toContain('En fran\u00e7ais')
+    expect(result.text()).toContain('Un petit f\u00e9lin domestique.')
+    expect(result.text()).toContain('Gender')
+    expect(result.text()).toContain('masculine')
+    expect(result.text()).toContain('French example')
+    expect(result.text()).toContain('Le chat dort sur le canap\u00e9.')
+    expect(result.text()).toContain('In English')
+    expect(result.text()).toContain('The cat is sleeping on the couch.')
+    expect(result.text()).toContain('Good to know')
+    expect(result.text()).toContain('Use le chat for the general noun.')
   })
 
   it('shows a clear reading state while the request is in progress', async () => {

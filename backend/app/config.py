@@ -48,6 +48,7 @@ class Settings:
     max_active_reads: int = max(1, int(os.getenv("MAX_ACTIVE_READS", "1")))
     default_zh_voice: str = os.getenv("DEFAULT_ZH_VOICE", "zf_xiaobei")
     default_en_voice: str = os.getenv("DEFAULT_EN_VOICE", "af_heart")
+    default_fr_voice: str = os.getenv("DEFAULT_FR_VOICE", "ff_siwis")
     kokoro_speed: float = float(os.getenv("KOKORO_SPEED", "1.0"))
     kokoro_device: str = os.getenv("KOKORO_DEVICE", "cpu")
     paddle_use_gpu: bool = _bool_env("PADDLE_USE_GPU", False)

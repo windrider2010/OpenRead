@@ -19,7 +19,7 @@ WordSpeechKind = Literal[
     "nonverbal_expression",
 ]
 KokoroPhonemeSet = Literal["kokoro-v1.0"]
-KokoroLanguageCode = Literal["a", "z"]
+KokoroLanguageCode = Literal["a", "f", "z"]
 
 
 class OcrBlock(BaseModel):
@@ -109,7 +109,11 @@ class WordExplorerResult(BaseModel):
     speech_kind: WordSpeechKind
     pronunciation: WordPronunciation
     kid_explanation: str
+    french_equivalent: str | None = None
     example_sentence: str | None = None
+    english_translation: str | None = None
+    grammatical_gender: str | None = None
+    usage_note: str | None = None
     page_context: str | None = None
     spoken_script: str
     tts_segments: list[TtsSegment] = Field(default_factory=list)

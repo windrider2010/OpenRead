@@ -455,6 +455,24 @@ button {
   line-height: 1.48;
 }
 
+.word-language-guide {
+  gap: 12px !important;
+}
+
+.word-guide-block {
+  display: grid;
+  gap: 5px;
+}
+
+.word-guide-block + .word-guide-block {
+  padding-top: 12px;
+  border-top: 1px solid rgba(83, 55, 111, 0.14);
+}
+
+.word-guide-block p {
+  font-size: 1.18rem;
+}
+
 .word-result dl {
   margin: 0;
   display: grid;

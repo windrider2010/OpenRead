@@ -49,12 +49,14 @@ class KokoroTtsService:
         *,
         default_en_voice: str,
         default_zh_voice: str,
+        default_fr_voice: str = "ff_siwis",
         device: str = "cpu",
         speed: float = 1.0,
         espeak_ng_path: str | None = None,
     ) -> None:
         self._default_en_voice = default_en_voice
         self._default_zh_voice = default_zh_voice
+        self._default_fr_voice = default_fr_voice
         self._device = device
         self._speed = speed
         self._espeak_ng_path = espeak_ng_path
@@ -74,7 +76,9 @@ class KokoroTtsService:
             lang_code, voice = _language_for_segment(
                 segment=segment,
                 default_en_voice=self._default_en_voice,
+                default_fr_voice=self._default_fr_voice,
                 default_zh_voice=self._default_zh_voice,
+                lang_hint=lang_hint,
             )
             pipeline = _get_pipeline(lang_code=lang_code, device=self._device, espeak_ng_path=self._espeak_ng_path)
             for result in pipeline(segment.text, voice=voice, speed=self._speed):
@@ -98,6 +102,8 @@ class KokoroTtsService:
             raise PronunciationValidationError("PRONUNCIATION_MISSING", "Cannot synthesize empty phonemes.")
         if language_code == "a":
             voice = self._default_en_voice
+        elif language_code == "f":
+            voice = self._default_fr_voice
         elif language_code == "z":
             voice = self._default_zh_voice
         else:
@@ -159,10 +165,15 @@ def _language_for_segment(
     *,
     segment: SpeechSegment,
     default_en_voice: str,
+    default_fr_voice: str,
     default_zh_voice: str,
+    lang_hint: str | None = None,
 ) -> tuple[str, str]:
     if segment.script == "cjk":
         return "z", default_zh_voice
+    normalized_hint = (lang_hint or "").strip().lower()
+    if normalized_hint in {"fr", "fr-fr", "french", "français", "francais"}:
+        return "f", default_fr_voice
     return "a", default_en_voice
 
 
@@ -369,7 +380,7 @@ def synthesize_prepared_speech_segments(
                 )
             clip = tts_service.synthesize_phonemes(segment.phonemes, segment.language_code)
         else:
-            clip = tts_service.synthesize_text(segment.text or "", lang_hint)
+            clip = tts_service.synthesize_text(segment.text or "", segment.language_code or lang_hint)
         clips.append(clip)
         if progress_callback is not None:
             progress_callback(index, len(prepared))

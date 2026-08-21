@@ -45,6 +45,7 @@ def prepare_word_speech(
         pronunciation.phonemes,
         speech_kind=result.speech_kind,
     )
+    is_french = pronunciation.language_code == "f"
     segments = [
         PreparedSpeechSegment(
             segment_id="word",
@@ -56,8 +57,19 @@ def prepare_word_speech(
             segment_id="meaning",
             display_text=result.kid_explanation,
             text=result.kid_explanation,
+            language_code="a" if is_french else None,
         ),
     ]
+    french_equivalent = (result.french_equivalent or "").strip()
+    if french_equivalent:
+        segments.append(
+            PreparedSpeechSegment(
+                segment_id="french-equivalent",
+                display_text=french_equivalent,
+                text=french_equivalent,
+                language_code="f",
+            )
+        )
     example_sentence = (result.example_sentence or "").strip()
     if example_sentence:
         segments.append(
@@ -65,6 +77,7 @@ def prepare_word_speech(
                 segment_id="example",
                 display_text=example_sentence,
                 text=example_sentence,
+                language_code="f" if is_french else None,
             )
         )
     return segments

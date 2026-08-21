@@ -755,6 +755,7 @@ def create_app(
         )
     app.state.tts_service = tts_service or KokoroTtsService(
         default_en_voice=settings.default_en_voice,
+        default_fr_voice=settings.default_fr_voice,
         default_zh_voice=settings.default_zh_voice,
         device=settings.kokoro_device,
         speed=settings.kokoro_speed,

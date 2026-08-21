@@ -71,6 +71,7 @@ const storyTitle = computed(() => {
 })
 const storyBeats = computed(() => story.value?.beats ?? [])
 const caregiverCues = computed(() => story.value?.caregiver_cues ?? [])
+const isFrenchWord = computed(() => wordResult.value?.pronunciation.language_code === 'f')
 const hasResult = computed(() => Boolean(spokenText.value || audioUrl.value || story.value || wordResult.value))
 const hasIncrementalAudio = computed(() => readyAudioSegments.value.length > 0)
 const incrementalPlaybackActive = computed(
@@ -533,7 +534,17 @@ onBeforeUnmount(() => {
             <span>Word</span>
             <strong>{{ wordResult.selected_word }}</strong>
           </div>
-          <p data-testid="word-explanation">{{ wordResult.kid_explanation }}</p>
+          <div v-if="isFrenchWord" class="word-language-guide" data-testid="french-word-guide">
+            <div class="word-guide-block english-meaning">
+              <span>Meaning in English</span>
+              <p data-testid="word-explanation">{{ wordResult.kid_explanation }}</p>
+            </div>
+            <div v-if="wordResult.french_equivalent" class="word-guide-block">
+              <span>En français</span>
+              <p>{{ wordResult.french_equivalent }}</p>
+            </div>
+          </div>
+          <p v-else data-testid="word-explanation">{{ wordResult.kid_explanation }}</p>
           <dl>
             <template v-if="wordResult.pronunciation_hint">
               <dt>Say it</dt>
@@ -543,9 +554,21 @@ onBeforeUnmount(() => {
               <dt>Kind</dt>
               <dd>{{ wordResult.part_of_speech }}</dd>
             </template>
+            <template v-if="wordResult.grammatical_gender">
+              <dt>Gender</dt>
+              <dd>{{ wordResult.grammatical_gender }}</dd>
+            </template>
             <template v-if="wordResult.example_sentence">
-              <dt>Try it</dt>
+              <dt>{{ isFrenchWord ? 'French example' : 'Try it' }}</dt>
               <dd>{{ wordResult.example_sentence }}</dd>
+            </template>
+            <template v-if="wordResult.english_translation">
+              <dt>In English</dt>
+              <dd>{{ wordResult.english_translation }}</dd>
+            </template>
+            <template v-if="wordResult.usage_note">
+              <dt>Good to know</dt>
+              <dd>{{ wordResult.usage_note }}</dd>
             </template>
           </dl>
         </div>

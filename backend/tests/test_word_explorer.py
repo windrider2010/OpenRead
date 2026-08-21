@@ -157,6 +157,80 @@ def test_gemma_word_explorer_prompt_selects_center_without_physical_pointer() ->
     assert "Find the pen" not in explorer.prompts[0]
     assert "pronunciation.phonemes" in explorer.prompts[0]
     assert "The first audio chunk uses `pronunciation.phonemes`" in explorer.prompts[0]
+    assert "simple English meaning" in explorer.prompts[0]
+    assert "french_equivalent" in explorer.prompts[0]
+    assert "english_translation" in explorer.prompts[0]
+
+
+def test_gemma_word_explorer_builds_bilingual_french_result() -> None:
+    result = WordExplorerResult(
+        selected_word="chat",
+        normalized_word="chat",
+        language="French",
+        part_of_speech="noun",
+        pronunciation_hint="sha",
+        speech_kind="ordinary_word",
+        pronunciation={
+            "phoneme_set": "kokoro-v1.0",
+            "language_code": "f",
+            "phonemes": "ʃa",
+            "confidence": 0.98,
+        },
+        kid_explanation="A cat: a small animal that people often keep as a pet.",
+        french_equivalent="Un petit félin domestique.",
+        example_sentence="Le chat dort sur le canapé.",
+        english_translation="The cat is sleeping on the couch.",
+        grammatical_gender="masculine",
+        usage_note="Use le chat for a male cat or for the general noun.",
+        page_context="The word is centered beside a sleeping cat.",
+        spoken_script="placeholder",
+        confidence=0.97,
+        diagnostics={
+            "mode": "gemma_vision",
+            "pointing_evidence": "The word chat crosses the center.",
+            "layout_region": "center",
+            "warnings": [],
+        },
+    )
+    explorer = FakeGemmaWordExplorer([result.model_dump_json()])
+
+    compiled = explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
+
+    assert compiled.pronunciation.language_code == "f"
+    assert compiled.french_equivalent == "Un petit félin domestique."
+    assert compiled.english_translation == "The cat is sleeping on the couch."
+    assert [segment.text for segment in compiled.tts_segments] == [
+        "chat",
+        "A cat: a small animal that people often keep as a pet.",
+        "Un petit félin domestique.",
+        "Le chat dort sur le canapé.",
+    ]
+    assert compiled.english_translation not in compiled.spoken_script
+    assert compiled.usage_note not in compiled.spoken_script
+
+
+def test_gemma_word_explorer_rejects_incomplete_french_learning_result() -> None:
+    payload = json.loads(_word_json())
+    payload.update(
+        {
+            "selected_word": "chat",
+            "normalized_word": "chat",
+            "language": "French",
+            "pronunciation": {
+                "phoneme_set": "kokoro-v1.0",
+                "language_code": "f",
+                "phonemes": "ʃa",
+                "confidence": 0.98,
+            },
+            "french_equivalent": "Un petit félin domestique.",
+            "example_sentence": "Le chat dort.",
+            "english_translation": None,
+        }
+    )
+    explorer = FakeGemmaWordExplorer([json.dumps(payload)])
+
+    with pytest.raises(WordExplorerError, match="invalid structured output"):
+        explorer.explore_word(image=Image.new("RGB", (20, 20), color="white"))
 
 
 def test_gemma_word_explorer_records_success_diagnostics(tmp_path) -> None:
@@ -173,7 +247,7 @@ def test_gemma_word_explorer_records_success_diagnostics(tmp_path) -> None:
     assert payload["task"] == "word_explorer"
     assert payload["client_ip"] == "203.0.113.55"
     assert payload["status"] == "completed"
-    assert payload["prompt_version"] == "word-explorer-v3"
+    assert payload["prompt_version"] == "word-explorer-v4"
     assert payload["word_result"]["selected_word"] == "brave"
     assert payload["word_result"]["pronunciation"]["phonemes"] == "bɹˈAv"
     assert payload["timings"]["encoded_image_bytes"] > 0

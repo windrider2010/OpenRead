@@ -100,7 +100,7 @@ export type WordSpeechKind =
 
 export interface WordPronunciation {
   phoneme_set: 'kokoro-v1.0'
-  language_code: 'a' | 'z'
+  language_code: 'a' | 'f' | 'z'
   phonemes: string
   confidence: number
 }
@@ -114,7 +114,11 @@ export interface WordExplorerResult {
   speech_kind: WordSpeechKind
   pronunciation: WordPronunciation
   kid_explanation: string
+  french_equivalent: string | null
   example_sentence: string | null
+  english_translation: string | null
+  grammatical_gender: string | null
+  usage_note: string | null
   page_context: string | null
   spoken_script: string
   tts_segments: TtsSegment[]

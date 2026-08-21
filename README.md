@@ -1,6 +1,6 @@
 # OpenRead
 
-OpenRead is a mobile-first picture-book reading helper built for the Kaggle Gemma 4 Good Hackathon. A caregiver opens the web app on a phone, takes one photo of a children's book page, and gets a layout-aware read-aloud experience with large follow-along text, generated audio, reading-order notes, and optional caregiver questions. The same screen also includes an optional Word Explorer mode: center a word in the camera target, take a photo, and hear a kid-friendly explanation.
+OpenRead is a mobile-first picture-book reading helper built for the Kaggle Gemma 4 Good Hackathon. A caregiver opens the web app on a phone, takes one photo of a children's book page, and gets a layout-aware read-aloud experience with large follow-along text, generated audio, reading-order notes, and optional caregiver questions. The same screen also includes an optional Word Explorer mode: center a word in the camera target, take a photo, and hear a kid-friendly explanation. For a French word, Word Explorer pronounces the word in French, gives its simple English meaning and a plain-French equivalent, and shows a French example with its English translation; gender or a short usage note appears when useful.
 
 The core technical idea is the story-plan layer. OpenRead does not send OCR text directly to TTS. It sends the page image to Gemma 4, optionally with PaddleOCR evidence, and asks Gemma to return a validated JSON reading plan. For Read Page, Kokoro TTS receives only the child-facing `spoken_script`. Word Explorer uses the same Gemma vision and Kokoro pattern for a narrower task, while separating exact display typography from the model-provided phonemes used for the isolated word clip.
 
@@ -110,7 +110,7 @@ Phone camera
 ```
 
 The structured story plan contains ordered `beats`, `source_text`, optional illustration narration, caregiver cues, diagnostics, and the final TTS-ready `spoken_script`.
-The structured word result separates exact display typography from speech. It contains the selected word, normalized word, speech kind, required Kokoro/Misaki phonemes for the isolated word, child-friendly explanation, example sentence, page context, diagnostics, and the final display script.
+The structured word result separates exact display typography from speech. It contains the selected word, normalized word, speech kind, required Kokoro/Misaki phonemes for the isolated word, child-friendly explanation, optional French equivalent, example sentence and English translation, optional gender and usage guidance, page context, diagnostics, and the final display script. French results are bilingual by contract: the isolated word, French equivalent, and French example use Kokoro's French voice, while the simple meaning uses its English voice. The translation and grammar notes remain visual so the spoken sequence stays short.
 
 ## Local Development
 
@@ -186,7 +186,7 @@ Important environment variables from `.env.example`:
 - `OPENREAD_LOG_GEMMA_FAILURES`, `OPENREAD_LOG_GEMMA_SUCCESSES`, and `OPENREAD_GEMMA_LOG_TTL_SECONDS` control temporary raw Gemma-output diagnostics. By default, success and failure diagnostics are enabled and retained for 7 days.
 - `PRELOAD_MODELS=1` enables startup preloading. `PRELOAD_TTS=1` warms Kokoro by default; `PRELOAD_OCR=0` leaves PaddleOCR lazy-loaded because OCR is only used for diagnostics and `ocr_assisted`.
 - `MEDIA_TTL_SECONDS`, `MEDIA_CLEANUP_INTERVAL_SECONDS`, and `MEDIA_MAX_BYTES` control generated-audio retention.
-- `DEFAULT_ZH_VOICE`, `DEFAULT_EN_VOICE`, `KOKORO_SPEED`, `KOKORO_DEVICE`, and `ESPEAK_NG_PATH` control Kokoro synthesis.
+- `DEFAULT_ZH_VOICE`, `DEFAULT_EN_VOICE`, `DEFAULT_FR_VOICE`, `KOKORO_SPEED`, `KOKORO_DEVICE`, and `ESPEAK_NG_PATH` control Kokoro synthesis. `DEFAULT_FR_VOICE` defaults to `ff_siwis`.
 - `PADDLE_USE_GPU`, `PADDLE_ENABLE_MKLDNN`, `PADDLE_ENABLE_HPI`, and `PADDLE_CPU_THREADS` control PaddleOCR runtime behavior.
 
 ## Privacy and Trust Notes
