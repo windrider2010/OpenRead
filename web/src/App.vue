@@ -104,6 +104,12 @@ const progressLabel = computed(() => {
   }
   return cameraReady.value ? 'Camera ready' : 'OpenRead'
 })
+const progressPercent = computed(() => {
+  if (paragraphsTotal.value <= 0) {
+    return 0
+  }
+  return Math.min(100, Math.max(0, (paragraphsCompleted.value / paragraphsTotal.value) * 100))
+})
 
 async function handleMainAction() {
   if (!cameraReady.value) {
@@ -441,7 +447,7 @@ onBeforeUnmount(() => {
   <main v-else class="reader-shell">
     <section class="reader-screen" aria-label="OpenRead">
       <header class="reader-header">
-        <h1 class="brand-mark">OPENREAD</h1>
+        <h1 class="brand-mark">OpenRead</h1>
         <p class="reader-subheader">When you want to read, but the moment gets in the way.</p>
       </header>
 
@@ -483,14 +489,8 @@ onBeforeUnmount(() => {
         ></video>
 
         <div v-if="!cameraReady" class="storybook-placeholder" aria-hidden="true">
-          <div class="moon"></div>
-          <div class="open-book">
-            <span></span>
-            <span></span>
-          </div>
-          <div class="sparkle sparkle-one"></div>
-          <div class="sparkle sparkle-two"></div>
-          <div class="sparkle sparkle-three"></div>
+          <img src="/openread/reader-placeholder.jpg" alt="" fetchpriority="high" />
+          <p>The fox looked up.</p>
         </div>
 
         <div class="page-frame" aria-hidden="true"></div>
@@ -519,8 +519,20 @@ onBeforeUnmount(() => {
       </button>
 
       <section class="status-strip" :class="{ error: errorMessage }" aria-live="polite">
-        <span>{{ errorMessage || statusMessage }}</span>
-        <small>{{ progressLabel }}</small>
+        <div class="status-copy">
+          <span>{{ errorMessage || statusMessage }}</span>
+          <small>{{ progressLabel }}</small>
+        </div>
+        <div
+          v-if="isSubmitting && paragraphsTotal > 0"
+          class="segment-progress"
+          role="progressbar"
+          :aria-valuenow="paragraphsCompleted"
+          aria-valuemin="0"
+          :aria-valuemax="paragraphsTotal"
+        >
+          <span :style="{ width: `${progressPercent}%` }"></span>
+        </div>
       </section>
 
       <section v-if="hasResult" class="story-output" aria-live="polite">
@@ -530,8 +542,8 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="wordResult" class="word-result" data-testid="word-result">
-          <div>
-            <span>Word</span>
+          <div class="word-hero">
+            <span>Photographed word</span>
             <strong>{{ wordResult.selected_word }}</strong>
           </div>
           <div v-if="isFrenchWord" class="word-language-guide" data-testid="french-word-guide">
@@ -544,8 +556,8 @@ onBeforeUnmount(() => {
               <p>{{ wordResult.french_equivalent }}</p>
             </div>
           </div>
-          <p v-else data-testid="word-explanation">{{ wordResult.kid_explanation }}</p>
-          <dl>
+          <p v-else class="word-meaning" data-testid="word-explanation">{{ wordResult.kid_explanation }}</p>
+          <dl class="word-detail-list">
             <template v-if="wordResult.pronunciation_hint">
               <dt>Say it</dt>
               <dd>{{ wordResult.pronunciation_hint }}</dd>
