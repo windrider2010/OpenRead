@@ -220,26 +220,18 @@ describe('App', () => {
 
     const wrapper = mount(App)
 
-    expect(wrapper.text()).toContain('OpenRead helps keep story time going')
-    expect(wrapper.text()).toContain('Privacy first')
-    expect(wrapper.text()).toContain('No account needed')
-    expect(wrapper.text()).toContain('Zero page-photo retention')
-    expect(wrapper.text()).toContain('Parent trust')
-    expect(wrapper.text()).toContain('Watch Intro Video')
-    expect(wrapper.text()).toContain('Video introduction')
-    expect(wrapper.text()).toContain('Language moments are not equally easy for every family')
-    expect(wrapper.text()).toContain('No menus. No setup.')
-    expect(wrapper.text()).toContain('Natural story order.')
-    expect(wrapper.text()).toContain('The gap is the family reading workflow.')
-    expect(wrapper.text()).toContain('One-button')
-    expect(wrapper.text()).toContain('not prompt-based')
-    expect(wrapper.text()).toContain('Story-aware')
-    expect(wrapper.text()).toContain('not OCR-only')
-    expect(wrapper.text()).toContain("keep a child's page from going silent")
+    expect(wrapper.text()).toContain('Turn one picture-book page into a read-aloud.')
+    expect(wrapper.text()).toContain('One photo. Three steps.')
+    expect(wrapper.text()).toContain('A picture book is not a document.')
+    expect(wrapper.text()).toContain('OCR extracts text. OpenRead compiles a page into a reading experience.')
+    expect(wrapper.text()).toContain('Read the page. Explore the word.')
+    expect(wrapper.text()).toContain('Trust by architecture.')
+    expect(wrapper.text()).toContain('No durable page-photo storage')
+    expect(wrapper.text()).toContain('Built in the open')
     expect(wrapper.get('iframe[title="OpenRead video introduction"]').attributes('src')).toContain(
       'youtube-nocookie.com/embed/4U14vyYP_Ck',
     )
-    expect(wrapper.text()).toContain('Open the Reader')
+    expect(wrapper.text()).toContain('Try the Reader')
   })
 
   it('redirects the removed demo route to the intro page', () => {
@@ -248,7 +240,7 @@ describe('App', () => {
     const wrapper = mount(App)
 
     expect(window.location.pathname).toBe('/openread')
-    expect(wrapper.text()).toContain('OpenRead helps keep story time going')
+    expect(wrapper.text()).toContain('Turn one picture-book page into a read-aloud.')
   })
 
   it('redirects the old static demo URL to the intro page', () => {
@@ -257,7 +249,7 @@ describe('App', () => {
     const wrapper = mount(App)
 
     expect(window.location.pathname).toBe('/openread')
-    expect(wrapper.text()).toContain('OpenRead helps keep story time going')
+    expect(wrapper.text()).toContain('Turn one picture-book page into a read-aloud.')
   })
 
   it('shows an error when camera APIs are unavailable', async () => {

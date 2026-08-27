@@ -9,1650 +9,1261 @@ function go(path: string) {
 </script>
 
 <template>
-  <main class="intro-page">
-    <nav class="intro-nav" aria-label="OpenRead introduction">
-      <button class="intro-logo" type="button" @click="go('/')">OPENREAD</button>
-      <div class="intro-links">
-        <a href="#intro-video">Video</a>
-        <button type="button" @click="go('/')">Reader</button>
+  <main class="project-site">
+    <nav class="site-nav" aria-label="OpenRead project navigation">
+      <button class="wordmark" type="button" @click="go('/')">OPENREAD</button>
+      <div class="nav-links">
+        <a href="#how-it-works">How it works</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#trust">Trust</a>
+        <a href="https://github.com/windrider2010/OpenRead" target="_blank" rel="noreferrer">GitHub</a>
       </div>
+      <button class="nav-reader" type="button" @click="go('/')">Try Reader</button>
     </nav>
 
-    <section class="intro-hero" aria-labelledby="intro-title">
-      <div class="hero-scene" aria-hidden="true">
-        <div class="scene-sun"></div>
-        <div class="scene-cloud cloud-one"></div>
-        <div class="scene-cloud cloud-two"></div>
-        <div class="scene-book">
-          <span></span>
-          <span></span>
-        </div>
-        <div class="scene-phone">
-          <div class="phone-camera"></div>
-          <div class="phone-page">
-            <div class="phone-page-book"></div>
-            <div class="phone-page-scan"></div>
-            <div class="phone-page-order">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-          <div class="phone-lines">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-          <div class="phone-audio">
-            <span></span>
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-        <div class="scene-family">
-          <div class="grownup"></div>
-          <div class="child"></div>
-        </div>
-      </div>
-
+    <section class="hero" aria-labelledby="project-title">
       <div class="hero-copy">
-        <p class="hero-kicker">For real story moments at home</p>
-        <h1 id="intro-title">OpenRead</h1>
-        <p class="hero-subtitle">
-          OpenRead helps keep story time going when voice, vision, language, or confidence gets in the way.
+        <p class="eyebrow">An open-source reading layer for physical picture books</p>
+        <h1 id="project-title">Turn one picture-book page into a read-aloud.</h1>
+        <p class="hero-summary">
+          Take one photo. OpenRead understands the page as a visual story, reconstructs its reading order, keeps
+          the printed words visible, and starts speaking as soon as the first audio segment is ready.
         </p>
-        <ul class="privacy-pills" aria-label="OpenRead privacy commitments">
-          <li>Privacy first</li>
-          <li>No account needed</li>
-          <li>Zero page-photo retention</li>
-          <li>Built for parent trust</li>
-        </ul>
         <div class="hero-actions">
-          <button class="primary-link" type="button" @click="go('/')">Open the Reader</button>
-          <a class="secondary-link" href="#intro-video">Watch Intro Video</a>
+          <button class="button-primary" type="button" @click="go('/')">Try the Reader</button>
+          <a class="button-secondary" href="https://github.com/windrider2010/OpenRead" target="_blank" rel="noreferrer">
+            View on GitHub
+          </a>
+        </div>
+        <p class="trust-line">Open source · Self-hostable · No account · Built for physical books</p>
+      </div>
+
+      <div class="hero-product" aria-label="OpenRead reader showing incremental page playback">
+        <div class="device-crop hero-device">
+          <img
+            src="/openread/read-page-product.jpg"
+            alt="OpenRead Read Page interface recognizing a fox picture-book page and preparing audio parts"
+            fetchpriority="high"
+          />
+        </div>
+        <div class="segment-status" aria-label="Two of four audio parts ready">
+          <span class="is-ready"></span>
+          <span class="is-ready"></span>
+          <span class="is-building"></span>
+          <span></span>
         </div>
       </div>
-    </section>
 
-    <section class="promise-band" aria-label="Why OpenRead exists">
-      <p>
-        The child is ready. The page is there. OpenRead turns one photo of a picture-book page into a gentle
-        read-aloud with large follow-along text, without asking families to create an account.
-      </p>
-    </section>
-
-    <section class="intro-section moment-band" aria-labelledby="moment-title">
-      <div class="moment-copy">
-        <p class="section-label">The moment</p>
-        <h2 id="moment-title">Language moments are not equally easy for every family.</h2>
-        <p>
-          OpenRead is built for the fragile moment when a child is ready to hear a story, but voice, vision,
-          language, or confidence gets in the way.
-        </p>
-      </div>
-
-      <div class="moment-reel" aria-label="OpenRead reading moment animation">
-        <div class="reel-stage">
-          <div class="reel-family" aria-hidden="true">
-            <span class="reel-grownup"></span>
-            <span class="reel-child"></span>
-          </div>
-          <div class="reel-book" aria-hidden="true">
-            <span></span>
-            <span></span>
-          </div>
-          <div class="reel-phone" aria-hidden="true">
-            <div class="reel-phone-brand">OPENREAD</div>
-            <div class="reel-camera-frame">
-              <div class="reel-page-art"></div>
-              <div class="reel-story-order">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
-            </div>
-            <div class="reel-scan"></div>
-            <div class="reel-lines">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-            <div class="reel-wave">
-              <span></span>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-          <ol class="reel-cards">
-            <li>
-              <strong>No menus. No setup.</strong>
-              <p>The page fills the frame, then OpenRead starts reading.</p>
-            </li>
-            <li>
-              <strong>Not simple columns.</strong>
-              <p>Speech bubbles, wrapped text, and pictures can all matter.</p>
-            </li>
-            <li>
-              <strong>Natural story order.</strong>
-              <p>If the page jumps around, OpenRead puts the story back into a read-aloud flow.</p>
-            </li>
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <section id="intro-video" class="intro-section video-band" aria-labelledby="video-title">
-      <div class="section-copy">
-        <p class="section-label">Video introduction</p>
-        <h2 id="video-title">See the reading moment OpenRead is built for.</h2>
-        <p>
-          A short introduction is the fastest way to understand why OpenRead focuses on one photo, parent trust,
-          privacy-first design, and a calm read-aloud experience.
-        </p>
-      </div>
-      <div class="video-shell">
-        <iframe
-          title="OpenRead video introduction"
-          src="https://www.youtube-nocookie.com/embed/4U14vyYP_Ck?rel=0"
-          loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-        ></iframe>
-      </div>
-      <p class="video-note">Embedded with YouTube privacy-enhanced mode.</p>
-    </section>
-
-    <section class="intro-section story-flow" aria-labelledby="flow-title">
-      <div class="section-copy">
-        <p class="section-label">How it works</p>
-        <h2 id="flow-title">One photo becomes a calmer read-aloud.</h2>
-      </div>
-      <ol class="flow-list">
+      <ol class="hero-pipeline" aria-label="OpenRead output flow">
         <li>
-          <span>1</span>
-          <strong>Take a photo</strong>
-          <p>Open the web app on a phone and frame one physical picture-book page.</p>
+          <span>01</span>
+          <div>
+            <strong>Page</strong>
+            <p>One physical page photo</p>
+          </div>
         </li>
         <li>
-          <span>2</span>
-          <strong>Understand the page</strong>
-          <p>Gemma 4 looks at the whole page, including layout, visible words, and meaningful pictures.</p>
+          <span>02</span>
+          <div>
+            <strong>Story Plan</strong>
+            <p>Order, source, context, cues</p>
+          </div>
         </li>
         <li>
-          <span>3</span>
-          <strong>Start reading</strong>
-          <p>Kokoro TTS speaks the child-facing script while the caregiver stays present.</p>
+          <span>03</span>
+          <div>
+            <strong>Audio segments</strong>
+            <p>Ready parts play first</p>
+          </div>
         </li>
       </ol>
     </section>
 
-    <section class="intro-section comparison-band" aria-labelledby="difference-title">
-      <div class="section-copy">
-        <p class="section-label">More than OCR</p>
-        <h2 id="difference-title">Picture books are visual stories, not plain documents.</h2>
-        <p>
-          OCR can read letters. OpenRead builds a structured reading plan: visible text, corrected story order,
-          short picture narration, large follow-along output, and optional caregiver cues.
-        </p>
+    <section id="how-it-works" class="section how-section" aria-labelledby="how-title">
+      <div class="section-heading">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">One photo. Three steps.</h2>
       </div>
-      <div class="comparison-visual" aria-label="OCR compared with OpenRead">
-        <div>
-          <span>OCR-only</span>
-          <p>"Where is my balloon?"</p>
-          <p>"It floated away."</p>
-          <p>"The bear looked up."</p>
+
+      <ol class="steps">
+        <li>
+          <span>01</span>
+          <h3>Capture</h3>
+          <p>Take a photo of a physical picture-book page.</p>
+        </li>
+        <li>
+          <span>02</span>
+          <h3>Understand</h3>
+          <p>Gemma examines the whole page and produces a validated reading plan.</p>
+        </li>
+        <li>
+          <span>03</span>
+          <h3>Speak</h3>
+          <p>Kokoro creates segments incrementally so the first ready words can play sooner.</p>
+        </li>
+      </ol>
+
+      <div class="video-row">
+        <div class="video-copy">
+          <p class="eyebrow">Two-minute introduction</p>
+          <h3>The reading moment behind the project.</h3>
+          <p>
+            See why OpenRead focuses on one physical page, a caregiver who stays present, and a reading workflow
+            with as little friction as possible.
+          </p>
         </div>
-        <div>
-          <span>OpenRead</span>
-          <p>The bear looked up.</p>
-          <p>A red balloon is caught in the tree.</p>
-          <p>"Where did my balloon go?"</p>
+        <div class="video-frame">
+          <iframe
+            title="OpenRead video introduction"
+            src="https://www.youtube-nocookie.com/embed/4U14vyYP_Ck?rel=0"
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
         </div>
       </div>
     </section>
 
-    <section class="intro-section position-band" aria-labelledby="position-title">
-      <div class="section-copy">
-        <p class="section-label">What is different</p>
-        <h2 id="position-title">The gap is the family reading workflow.</h2>
-        <p>
-          There are already powerful OCR tools, AI chatbots, accessibility apps, and reading toys. OpenRead is not
-          claiming that OCR or TTS is new. Existing tools are often general-purpose, closed, account-based,
-          hardware-bound, tutoring-focused, or not designed for the moment when a caregiver simply wants to turn one
-          printed page into spoken language without friction.
-        </p>
-        <p>
-          OpenRead focuses on that narrow but common moment: no prompt engineering, no toy hardware, no account
-          requirement, no content lock-in, and no long-term storage by default. The goal is a simple, open,
-          self-hostable reading layer for families, libraries, schools, and caregivers.
-        </p>
+    <section id="architecture" class="section architecture-section" aria-labelledby="architecture-title">
+      <div class="architecture-copy">
+        <p class="eyebrow">The Story Compiler</p>
+        <h2 id="architecture-title">A picture book is not a document.</h2>
+        <p class="architecture-lede">OCR extracts text. OpenRead compiles a page into a reading experience.</p>
       </div>
-      <div class="differentiator-grid" aria-label="OpenRead key differentiation">
-        <article>
-          <strong>One-button</strong>
-          <span>not prompt-based</span>
+
+      <div class="pipeline-comparison">
+        <article class="ocr-pipeline">
+          <p class="pipeline-label">OCR-style pipeline</p>
+          <ol>
+            <li>Image</li>
+            <li>Text blocks</li>
+            <li>Text to speech</li>
+          </ol>
+          <p class="pipeline-note">Useful for documents with a predictable reading order.</p>
         </article>
-        <article>
-          <strong>Web-first</strong>
-          <span>not hardware-bound</span>
-        </article>
-        <article>
-          <strong>Open-source</strong>
-          <span>not a closed ecosystem</span>
-        </article>
-        <article>
-          <strong>Stateless</strong>
-          <span>not account-driven</span>
-        </article>
-        <article>
-          <strong>Story-aware</strong>
-          <span>not OCR-only</span>
-        </article>
-        <article>
-          <strong>Caregiver-centered</strong>
-          <span>not AI babysitting</span>
+
+        <article class="openread-pipeline">
+          <p class="pipeline-label">OpenRead</p>
+          <div class="pipeline-entry">Page image</div>
+          <div class="story-plan">
+            <strong>Structured Story Plan</strong>
+            <ul>
+              <li>ordered beats</li>
+              <li>visible source text</li>
+              <li>illustration context</li>
+              <li>caregiver cues</li>
+              <li>spoken_script</li>
+              <li>TTS segments</li>
+            </ul>
+          </div>
+          <div class="pipeline-output">Incremental Kokoro audio</div>
         </article>
       </div>
-      <p class="position-line">
-        OpenRead is not trying to be the most powerful AI reader. It is trying to be the easiest trustworthy way to
-        keep a child's page from going silent.
+
+      <p class="architecture-footnote">
+        The structured plan makes reading order, generated context, on-screen guidance, and child-facing speech
+        separately validatable and auditable before audio is produced.
       </p>
     </section>
 
-    <section class="intro-section trust-band" aria-labelledby="trust-title">
-      <div class="section-copy">
-        <p class="section-label">Parent trust</p>
-        <h2 id="trust-title">Privacy-first by design.</h2>
-        <p>
-          OpenRead is built for family reading moments, so it avoids account gates, child profiles, and stored page
-          photos. The project is open source and self-hostable so the trust model can be inspected.
-        </p>
+    <section class="section modes-section" aria-labelledby="modes-title">
+      <div class="section-heading modes-heading">
+        <p class="eyebrow">Two focused modes</p>
+        <h2 id="modes-title">Read the page. Explore the word.</h2>
+        <p>OpenRead keeps the interface narrow while giving each reading moment its own structured workflow.</p>
       </div>
-      <div class="trust-grid">
-        <article>
-          <strong>No account needed</strong>
-          <p>The public demo can be used without creating a family profile or child account.</p>
+
+      <div class="mode-panels">
+        <article class="mode-panel">
+          <div class="mode-copy">
+            <span>01 / Read Page</span>
+            <h3>The whole visual story, in a natural order.</h3>
+            <p>
+              One page photo becomes ordered story beats with visible text preserved, brief illustration context
+              only when useful, and caregiver questions kept on screen.
+            </p>
+            <ul>
+              <li>Nonlinear reading-order reconstruction</li>
+              <li>Structured, inspectable story plan</li>
+              <li>Incremental playback plus final replay audio</li>
+            </ul>
+          </div>
+          <div class="mode-visual">
+            <div class="device-crop mode-device">
+              <img
+                src="/openread/read-page-product.jpg"
+                alt="OpenRead Read Page mode showing an illustrated fox page and incremental audio progress"
+                loading="lazy"
+              />
+            </div>
+          </div>
         </article>
-        <article>
-          <strong>Zero page-photo retention</strong>
-          <p>Uploaded photos are processed in memory and are not durably stored by the app.</p>
-        </article>
-        <article>
-          <strong>No family tracking</strong>
-          <p>The reader experience does not require identity, subscriptions, child dashboards, or reading histories.</p>
-        </article>
-        <article>
-          <strong>Auditable output</strong>
-          <p>The story plan separates what is spoken, what is displayed, and what is used for diagnostics.</p>
+
+        <article class="mode-panel reverse">
+          <div class="mode-copy">
+            <span>02 / Explore Word</span>
+            <h3>One printed word, clearly seen and heard.</h3>
+            <p>
+              Center one word in the camera target. OpenRead preserves its photographed spelling, handles
+              pronunciation separately, and returns a child-friendly meaning and example.
+            </p>
+            <ul>
+              <li>Targeted browser-side crop with nearby context</li>
+              <li>Validated pronunciation for the isolated word</li>
+              <li>French and English voice routing with visual translation and grammar guidance</li>
+            </ul>
+          </div>
+          <div class="mode-visual">
+            <div class="device-crop mode-device">
+              <img
+                src="/openread/word-explorer-product.jpg"
+                alt="OpenRead Explore Word mode explaining the French word renard with bilingual guidance"
+                loading="lazy"
+              />
+            </div>
+          </div>
         </article>
       </div>
     </section>
 
-    <section class="final-band" aria-label="Start using OpenRead">
-      <h2>Ready for one page?</h2>
-      <button class="primary-link" type="button" @click="go('/')">Open the Reader</button>
+    <section id="trust" class="section trust-section" aria-labelledby="trust-title">
+      <div class="section-heading trust-heading">
+        <p class="eyebrow">Privacy and control</p>
+        <h2 id="trust-title">Trust by architecture.</h2>
+        <p>Concrete boundaries matter more than broad privacy promises.</p>
+      </div>
+
+      <div class="trust-list">
+        <article>
+          <span>01</span>
+          <h3>No account required</h3>
+          <p>The current public reader does not require a child or family profile.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h3>No durable page-photo storage</h3>
+          <p>Uploaded page photos are processed by the application but are not durably stored by OpenRead.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h3>Auditable story plans</h3>
+          <p>Source text, generated narration, caregiver cues, and spoken output are structurally separated.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h3>Self-hostable</h3>
+          <p>The application and orchestration layer are open source and can be deployed independently.</p>
+        </article>
+      </div>
+
+      <p class="provider-note">
+        Page images cross the boundary of the inference provider configured by the operator. Provider retention is
+        governed by that provider's terms and deployment settings.
+      </p>
     </section>
+
+    <section class="open-section" aria-labelledby="open-title">
+      <div>
+        <p class="eyebrow">Built in the open</p>
+        <h2 id="open-title">A public-interest reading layer.</h2>
+        <p>
+          OpenRead is an independent open-source project for early-literacy access. Run it, inspect it, benchmark
+          it, or build on it.
+        </p>
+        <p class="stack-line">Vue → FastAPI → Gemma 4 → Kokoro</p>
+      </div>
+      <div class="open-actions">
+        <a class="button-secondary" href="https://github.com/windrider2010/OpenRead" target="_blank" rel="noreferrer">
+          View GitHub
+        </a>
+        <button class="button-primary" type="button" @click="go('/')">Try OpenRead</button>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Maintained by Hewei Li with infrastructure support from Sperion LLC.</p>
+      <a href="https://github.com/windrider2010/OpenRead" target="_blank" rel="noreferrer">Apache-2.0 · GitHub</a>
+    </footer>
   </main>
 </template>
 
 <style scoped>
-.intro-page {
+.project-site {
+  --paper: #f3efe5;
+  --paper-light: #faf8f2;
+  --ink: #242126;
+  --muted: #68636a;
+  --line: #cbc4b8;
+  --violet: #5d467e;
+  --violet-dark: #3e2b61;
+  --yellow: #ead48a;
+  width: 100%;
   min-height: 100svh;
-  color: #251c36;
-  background:
-    linear-gradient(180deg, rgba(255, 248, 233, 0.94), rgba(238, 247, 232, 0.92)),
-    #fff8ed;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Inter, "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
 
-.intro-nav {
-  width: min(1120px, calc(100% - 32px));
-  min-height: 64px;
-  margin: 0 auto;
-  display: flex;
+.project-site *,
+.project-site *::before,
+.project-site *::after {
+  box-sizing: border-box;
+}
+
+.project-site button,
+.project-site a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.site-nav,
+.hero,
+.section,
+.open-section,
+.site-footer {
+  width: min(100% - 48px, 1240px);
+  margin-inline: auto;
+}
+
+.site-nav {
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 10;
+  gap: 34px;
+  border-bottom: 1px solid var(--line);
 }
 
-.intro-logo,
-.intro-links button {
+.wordmark,
+.nav-reader,
+.button-primary {
   border: 0;
-  background: transparent;
-  color: #5f438f;
   cursor: pointer;
 }
 
-.intro-logo {
-  font-family:
-    "Cooper Black",
-    "Comic Sans MS",
-    "Trebuchet MS",
-    ui-rounded,
-    system-ui,
-    sans-serif;
-  font-size: 1.32rem;
-  font-weight: 900;
+.wordmark {
+  width: fit-content;
+  padding: 12px 0;
+  color: var(--ink);
+  background: transparent;
+  font-size: 0.86rem;
+  font-weight: 850;
   letter-spacing: 0;
-  text-shadow: 0 2px 0 #fff2bd;
 }
 
-.intro-links {
+.wordmark::first-letter {
+  color: var(--violet);
+}
+
+.nav-links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 30px;
 }
 
-.intro-links button,
-.intro-links a {
-  min-height: 38px;
-  padding: 0 14px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid rgba(85, 63, 104, 0.18);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.58);
-  color: #3a2b4d;
-  font-size: 0.92rem;
+.nav-links a,
+.site-footer a {
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav-links a:hover,
+.site-footer a:hover,
+.button-secondary:hover {
+  color: var(--violet);
+}
+
+.nav-reader,
+.button-primary,
+.button-secondary {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border-radius: 2px;
+  font-size: 0.84rem;
   font-weight: 800;
   text-decoration: none;
 }
 
-.intro-hero {
-  min-height: min(780px, 88svh);
-  padding: 104px 24px 64px;
-  position: relative;
-  overflow: hidden;
+.nav-reader,
+.button-primary {
+  color: #fff;
+  background: var(--violet);
+}
+
+.nav-reader:hover,
+.button-primary:hover {
+  background: var(--violet-dark);
+}
+
+.button-secondary {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: transparent;
+}
+
+.wordmark:focus-visible,
+.nav-reader:focus-visible,
+.button-primary:focus-visible,
+.button-secondary:focus-visible,
+.nav-links a:focus-visible,
+.site-footer a:focus-visible {
+  outline: 3px solid rgba(93, 70, 126, 0.34);
+  outline-offset: 4px;
+}
+
+.hero {
+  min-height: 770px;
   display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.72fr) minmax(210px, 0.55fr);
   align-items: center;
-  background:
-    linear-gradient(180deg, rgba(255, 247, 229, 0.1), rgba(255, 247, 229, 0.72) 72%, #fff8ed),
-    linear-gradient(135deg, #f5d9ff 0%, #fff0bf 43%, #c9e7d2 100%);
+  gap: 42px;
+  padding-block: 72px 78px;
 }
 
-.hero-scene {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.scene-sun {
-  width: min(27vw, 180px);
-  aspect-ratio: 1;
-  position: absolute;
-  right: 12%;
-  top: 15%;
-  border-radius: 50%;
-  background: #fff2a8;
-  box-shadow: 0 0 52px rgba(255, 226, 117, 0.52);
-}
-
-.scene-cloud {
-  position: absolute;
-  height: 54px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.68);
-}
-
-.scene-cloud::before,
-.scene-cloud::after {
-  content: "";
-  position: absolute;
-  bottom: 18px;
-  border-radius: 50%;
-  background: inherit;
-}
-
-.scene-cloud::before {
-  width: 72px;
-  height: 72px;
-  left: 22px;
-}
-
-.scene-cloud::after {
-  width: 92px;
-  height: 92px;
-  right: 24px;
-}
-
-.cloud-one {
-  width: 240px;
-  left: 6%;
-  top: 25%;
-}
-
-.cloud-two {
-  width: 190px;
-  right: 13%;
-  top: 42%;
-  opacity: 0.72;
-}
-
-.scene-book {
-  width: min(55vw, 430px);
-  height: 162px;
-  position: absolute;
-  right: max(24px, 11vw);
-  bottom: 8%;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  transform: perspective(520px) rotateX(14deg) rotateZ(-3deg);
-  filter: drop-shadow(0 26px 24px rgba(73, 44, 78, 0.2));
-}
-
-.scene-book span {
-  border: 1px solid rgba(85, 63, 104, 0.14);
-  background:
-    linear-gradient(90deg, rgba(115, 83, 130, 0.12) 1px, transparent 1px) 50% 28px / 22px 21px,
-    linear-gradient(180deg, #fffef7, #ffe3cf);
-}
-
-.scene-book span:first-child {
-  border-radius: 28px 8px 28px 34px;
-  transform: skewY(4deg);
-}
-
-.scene-book span:last-child {
-  border-radius: 8px 28px 34px 28px;
-  transform: skewY(-4deg);
-}
-
-.scene-phone {
-  width: min(36vw, 250px);
-  max-width: 250px;
-  min-width: 160px;
-  aspect-ratio: 0.56;
-  position: absolute;
-  right: max(26px, 18vw);
-  bottom: 13%;
-  padding: 18px 14px;
-  border: 7px solid #2f2542;
-  border-radius: 34px;
-  background: #fff9ec;
-  box-shadow: 0 24px 46px rgba(54, 33, 69, 0.24);
-  transform: rotate(5deg);
-  animation: hero-phone-float 7s ease-in-out infinite;
-}
-
-.phone-camera {
-  width: 44px;
-  height: 6px;
-  margin: 0 auto 14px;
-  border-radius: 999px;
-  background: #2f2542;
-}
-
-.phone-page {
-  height: 48%;
-  position: relative;
-  overflow: hidden;
-  border-radius: 20px;
-  background:
-    linear-gradient(135deg, rgba(255, 242, 168, 0.66), rgba(165, 213, 184, 0.72)),
-    #f7d1cd;
-}
-
-.phone-page-book {
-  width: 68%;
-  height: 54%;
-  position: absolute;
-  left: 16%;
-  bottom: 13%;
-  border-radius: 10px 10px 16px 16px;
-  background:
-    linear-gradient(90deg, rgba(95, 67, 143, 0.2) 1px, transparent 1px) 50% 50% / 12px 12px,
-    linear-gradient(90deg, #fffef7 0 49%, #f7d9ca 50% 51%, #fffef7 52%);
-  box-shadow: 0 10px 18px rgba(54, 33, 69, 0.16);
-  animation: hero-page-capture 5.8s ease-in-out infinite;
-}
-
-.phone-page-scan {
-  height: 22px;
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  top: 18px;
-  border-radius: 999px;
-  background: rgba(255, 241, 163, 0.75);
-  filter: blur(1px);
-  mix-blend-mode: screen;
-  animation: hero-phone-scan 3.8s ease-in-out infinite;
-}
-
-.phone-page-order {
-  width: 58%;
-  display: grid;
-  gap: 5px;
-  position: absolute;
-  right: 12%;
-  top: 18%;
-  opacity: 0;
-  animation: hero-order-fade 5.8s ease-in-out infinite;
-}
-
-.phone-page-order span {
-  height: 7px;
-  border-radius: 999px;
-  background: #6e5890;
-}
-
-.phone-page-order span:nth-child(2) {
-  width: 78%;
-  background: #efad64;
-}
-
-.phone-page-order span:nth-child(3) {
-  width: 56%;
-  background: #85b99c;
-}
-
-.phone-lines {
-  display: grid;
-  gap: 9px;
-  padding-top: 17px;
-}
-
-.phone-lines span {
-  height: 10px;
-  border-radius: 999px;
-  background: #6e5890;
-}
-
-.phone-lines span:nth-child(2) {
-  width: 76%;
-  background: #efad64;
-}
-
-.phone-lines span:nth-child(3) {
-  width: 56%;
-  background: #85b99c;
-}
-
-.phone-audio {
-  height: 28px;
-  margin-top: 12px;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: 6px;
-}
-
-.phone-audio span {
-  width: 9px;
-  min-height: 8px;
-  border-radius: 999px;
-  background: #f5a657;
-  animation: hero-audio-bars 1.3s ease-in-out infinite;
-}
-
-.phone-audio span:nth-child(2) {
-  background: #9fcfb9;
-  animation-delay: 0.12s;
-}
-
-.phone-audio span:nth-child(3) {
-  background: #7d6199;
-  animation-delay: 0.24s;
-}
-
-.phone-audio span:nth-child(4) {
-  background: #efb0b8;
-  animation-delay: 0.36s;
-}
-
-.scene-family {
-  width: 210px;
-  height: 230px;
-  position: absolute;
-  left: max(20px, 9vw);
-  bottom: 6%;
-}
-
-.grownup,
-.child {
-  position: absolute;
-  bottom: 0;
-  border-radius: 999px 999px 40px 40px;
-  background: #7d6199;
-  box-shadow: inset 0 44px 0 #f3c6a6;
-}
-
-.grownup {
-  width: 96px;
-  height: 198px;
-  left: 22px;
-}
-
-.child {
-  width: 70px;
-  height: 142px;
-  right: 24px;
-  background: #89bfa0;
-  box-shadow: inset 0 34px 0 #f1c59e;
-}
-
-.hero-copy {
-  width: min(700px, 100%);
-  margin: 0 auto;
-  position: relative;
-  z-index: 2;
-  text-align: center;
-}
-
-.hero-kicker,
-.section-label {
-  margin: 0 0 10px;
-  color: #6d5480;
-  font-size: 0.86rem;
+.eyebrow {
+  margin: 0 0 20px;
+  color: var(--violet);
+  font-size: 0.75rem;
   font-weight: 850;
   letter-spacing: 0;
   text-transform: uppercase;
 }
 
-.hero-copy h1 {
+.hero h1,
+.section h2,
+.open-section h2,
+.video-copy h3,
+.mode-copy h3 {
   margin: 0;
-  color: #5f438f;
-  font-family:
-    "Cooper Black",
-    "Comic Sans MS",
-    "Trebuchet MS",
-    ui-rounded,
-    system-ui,
-    sans-serif;
-  font-size: clamp(4rem, 12vw, 7.8rem);
-  font-weight: 900;
-  line-height: 0.88;
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-weight: 500;
   letter-spacing: 0;
-  text-shadow:
-    0 4px 0 #fff2bd,
-    0 18px 36px rgba(72, 45, 96, 0.18);
 }
 
-.hero-subtitle {
-  max-width: 720px;
-  margin: 24px auto 0;
-  color: #302541;
-  font-size: clamp(1.22rem, 3vw, 1.72rem);
-  font-weight: 750;
-  line-height: 1.32;
+.hero h1 {
+  max-width: 11ch;
+  font-size: clamp(4rem, 6.4vw, 6.9rem);
+  line-height: 0.94;
 }
 
-.privacy-pills {
-  max-width: 720px;
-  margin: 22px auto 0;
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-}
-
-.privacy-pills li {
-  padding: 8px 12px;
-  border: 1px solid rgba(83, 55, 111, 0.16);
-  border-radius: 999px;
-  color: #3a2b4d;
-  background: rgba(255, 255, 255, 0.7);
-  box-shadow: 0 8px 18px rgba(89, 56, 93, 0.08);
-  font-size: 0.86rem;
-  font-weight: 850;
-  line-height: 1;
-}
-
-.hero-actions,
-.final-band {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
+.hero-summary {
+  max-width: 50ch;
+  margin: 34px 0 0;
+  color: #504b51;
+  font-size: 1.08rem;
+  line-height: 1.65;
 }
 
 .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 30px;
 }
 
-.primary-link,
-.secondary-link {
-  min-height: 52px;
-  padding: 0 22px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 999px;
-  font-size: 1rem;
-  font-weight: 900;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-.primary-link {
-  border: 0;
-  color: #241835;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.38), transparent 42%),
-    linear-gradient(135deg, #fff1a3, #f5a657 50%, #9fcfb9);
-  box-shadow: 0 16px 28px rgba(89, 56, 93, 0.22);
-}
-
-.secondary-link {
-  border: 1px solid rgba(83, 55, 111, 0.22);
-  color: #2c1d3e;
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.promise-band {
-  padding: 28px 24px;
-  background: #fff8ed;
-}
-
-.promise-band p {
-  width: min(920px, 100%);
-  margin: 0 auto;
-  color: #342644;
-  font-size: clamp(1.25rem, 2.8vw, 1.8rem);
-  font-weight: 800;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.moment-band {
-  display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(320px, 1.14fr);
-  gap: 34px;
-  align-items: center;
-  background:
-    radial-gradient(circle at 76% 22%, rgba(255, 241, 163, 0.7), transparent 26%),
-    linear-gradient(135deg, #f3f8ec 0%, #fff2df 52%, #f5eaff 100%);
-}
-
-.moment-copy {
-  max-width: 520px;
-  justify-self: end;
-}
-
-.moment-copy h2 {
-  margin: 0;
-  color: #261b36;
-  font-size: clamp(2.2rem, 5.4vw, 4.8rem);
-  line-height: 0.98;
-  letter-spacing: 0;
-}
-
-.moment-copy p:not(.section-label) {
-  margin: 18px 0 0;
-  color: #51405f;
-  font-size: 1.12rem;
-  line-height: 1.58;
-}
-
-.moment-reel {
-  min-height: 520px;
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.38), transparent 34%),
-    linear-gradient(145deg, #fff6df 0%, #f7d7d4 42%, #cce9d7 100%);
-  box-shadow: 0 22px 48px rgba(59, 39, 80, 0.16);
-}
-
-.reel-stage {
-  min-height: 520px;
-  position: relative;
-  overflow: hidden;
-}
-
-.reel-stage::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(255, 255, 255, 0.26), transparent 22%, transparent 78%, rgba(255, 255, 255, 0.24)),
-    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.84), transparent 18%),
-    radial-gradient(circle at 48% 12%, rgba(255, 255, 255, 0.72), transparent 19%);
-  pointer-events: none;
-}
-
-.reel-family {
-  width: 210px;
-  height: 230px;
-  position: absolute;
-  left: 28px;
-  bottom: 26px;
-  animation: reel-breathe 5.6s ease-in-out infinite;
-}
-
-.reel-grownup,
-.reel-child {
-  position: absolute;
-  bottom: 0;
-  border-radius: 999px 999px 40px 40px;
-  background: #7d6199;
-  box-shadow: inset 0 44px 0 #f3c6a6;
-}
-
-.reel-grownup {
-  width: 96px;
-  height: 198px;
-  left: 22px;
-}
-
-.reel-child {
-  width: 70px;
-  height: 142px;
-  right: 24px;
-  background: #89bfa0;
-  box-shadow: inset 0 34px 0 #f1c59e;
-}
-
-.reel-book {
-  width: min(78%, 390px);
-  height: 144px;
-  position: absolute;
-  left: 50%;
-  bottom: 32px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  transform: translateX(-50%) perspective(520px) rotateX(14deg);
-  filter: drop-shadow(0 24px 22px rgba(73, 44, 78, 0.18));
-  animation: reel-book-pulse 7s ease-in-out infinite;
-}
-
-.reel-book span {
-  border: 1px solid rgba(85, 63, 104, 0.14);
-  background:
-    linear-gradient(90deg, rgba(115, 83, 130, 0.12) 1px, transparent 1px) 50% 28px / 22px 21px,
-    linear-gradient(180deg, #fffef7, #ffe3cf);
-}
-
-.reel-book span:first-child {
-  border-radius: 28px 8px 28px 34px;
-  transform: skewY(4deg);
-}
-
-.reel-book span:last-child {
-  border-radius: 8px 28px 34px 28px;
-  transform: skewY(-4deg);
-}
-
-.reel-phone {
-  width: 190px;
-  aspect-ratio: 0.58;
-  position: absolute;
-  right: 34px;
-  bottom: 76px;
-  padding: 16px 13px;
-  border: 7px solid #2f2542;
-  border-radius: 32px;
-  background: #fff9ec;
-  box-shadow: 0 24px 46px rgba(54, 33, 69, 0.22);
-  transform: rotate(4deg);
-  animation: reel-phone-rise 8s ease-in-out infinite;
-}
-
-.reel-phone-brand {
-  color: #5f438f;
-  font-family:
-    "Cooper Black",
-    "Comic Sans MS",
-    "Trebuchet MS",
-    ui-rounded,
-    system-ui,
-    sans-serif;
+.trust-line {
+  margin: 28px 0 0;
+  color: var(--muted);
   font-size: 0.78rem;
-  font-weight: 900;
-  letter-spacing: 0;
+  line-height: 1.5;
 }
 
-.reel-camera-frame {
-  height: 126px;
-  margin-top: 10px;
+.hero-product {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.device-crop {
   position: relative;
   overflow: hidden;
-  border-radius: 18px;
-  background:
-    linear-gradient(135deg, rgba(255, 242, 168, 0.66), rgba(165, 213, 184, 0.72)),
-    #f7d1cd;
+  aspect-ratio: 0.5;
+  background: #f8f5ee;
+  box-shadow: 0 26px 50px rgba(36, 33, 38, 0.18);
 }
 
-.reel-page-art {
-  width: 68%;
-  height: 54%;
+.device-crop img {
+  width: 138.4%;
+  max-width: none;
+  height: auto;
   position: absolute;
-  left: 16%;
-  bottom: 13%;
-  border-radius: 12px 12px 18px 18px;
-  background:
-    linear-gradient(90deg, rgba(95, 67, 143, 0.22) 1px, transparent 1px) 50% 50% / 13px 13px,
-    linear-gradient(90deg, #fffef7 0 49%, #f7d9ca 50% 51%, #fffef7 52%);
-  box-shadow: 0 12px 20px rgba(54, 33, 69, 0.16);
-  animation: reel-page-shift 6.4s ease-in-out infinite;
+  top: -1.2%;
+  left: -19.2%;
+  display: block;
 }
 
-.reel-story-order {
-  width: 64%;
+.hero-device {
+  width: min(100%, 338px);
+  border-radius: 62px;
+}
+
+.segment-status {
+  width: min(100%, 292px);
   display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  position: absolute;
-  right: 12%;
-  top: 18%;
-  opacity: 0;
-  animation: reel-story-order 6.4s ease-in-out infinite;
 }
 
-.reel-story-order span {
-  height: 8px;
-  border-radius: 999px;
-  background: #6e5890;
+.segment-status span {
+  height: 4px;
+  background: #d5cec2;
 }
 
-.reel-story-order span:nth-child(2) {
-  width: 76%;
-  background: #efad64;
+.segment-status .is-ready {
+  background: var(--violet);
 }
 
-.reel-story-order span:nth-child(3) {
-  width: 54%;
-  background: #85b99c;
+.segment-status .is-building {
+  position: relative;
+  overflow: hidden;
 }
 
-.reel-camera-frame::before,
-.reel-camera-frame::after {
+.segment-status .is-building::after {
   content: "";
+  width: 55%;
+  height: 100%;
   position: absolute;
-  border-radius: 999px;
-  background: rgba(95, 67, 143, 0.78);
+  inset: 0 auto 0 0;
+  background: var(--violet);
+  animation: segment-build 2.6s ease-in-out infinite;
 }
 
-.reel-camera-frame::before {
-  width: 70px;
-  height: 10px;
-  left: 18px;
-  top: 28px;
-}
-
-.reel-camera-frame::after {
-  width: 52px;
-  height: 10px;
-  right: 18px;
-  bottom: 28px;
-}
-
-.reel-scan {
-  height: 34px;
-  position: absolute;
-  left: 19px;
-  right: 19px;
-  top: 86px;
-  border-radius: 999px;
-  background: rgba(255, 241, 163, 0.72);
-  filter: blur(1px);
-  animation: reel-scan 4.8s ease-in-out infinite;
-}
-
-.reel-lines {
-  display: grid;
-  gap: 9px;
-  padding-top: 15px;
-}
-
-.reel-lines span {
-  height: 9px;
-  border-radius: 999px;
-  background: #6e5890;
-}
-
-.reel-lines span:nth-child(2) {
-  width: 76%;
-  background: #efad64;
-}
-
-.reel-lines span:nth-child(3) {
-  width: 56%;
-  background: #85b99c;
-}
-
-.reel-wave {
-  height: 42px;
-  margin-top: 13px;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: 7px;
-}
-
-.reel-wave span {
-  width: 11px;
-  min-height: 12px;
-  border-radius: 999px;
-  background: #f5a657;
-  animation: reel-wave 1.5s ease-in-out infinite;
-}
-
-.reel-wave span:nth-child(2) {
-  background: #9fcfb9;
-  animation-delay: 0.16s;
-}
-
-.reel-wave span:nth-child(3) {
-  background: #7d6199;
-  animation-delay: 0.32s;
-}
-
-.reel-wave span:nth-child(4) {
-  background: #efb0b8;
-  animation-delay: 0.48s;
-}
-
-.reel-cards {
-  width: min(350px, calc(100% - 34px));
-  min-height: 134px;
+.hero-pipeline {
   margin: 0;
   padding: 0;
-  position: absolute;
-  left: 22px;
-  top: 24px;
   list-style: none;
+  border-top: 1px solid var(--line);
 }
 
-.reel-cards li {
-  min-height: 126px;
-  padding: 18px;
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(83, 55, 111, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 18px 38px rgba(59, 39, 80, 0.12);
-  opacity: 0;
-  transform: translateY(14px);
-  animation: reel-card-cycle 12s ease-in-out infinite;
+.hero-pipeline li {
+  min-height: 108px;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-content: center;
+  border-bottom: 1px solid var(--line);
 }
 
-.reel-cards li:nth-child(2) {
-  animation-delay: 4s;
+.hero-pipeline span,
+.steps > li > span,
+.trust-list article > span {
+  color: var(--violet);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
 }
 
-.reel-cards li:nth-child(3) {
-  animation-delay: 8s;
+.hero-pipeline strong,
+.steps h3,
+.trust-list h3 {
+  color: var(--ink);
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-size: 1.04rem;
+  font-weight: 600;
 }
 
-.reel-cards strong {
-  display: block;
-  color: #251c36;
-  font-size: 1.22rem;
-  font-weight: 900;
-  line-height: 1.1;
+.hero-pipeline p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
-.reel-cards p {
-  margin: 9px 0 0;
-  color: #554565;
-  font-size: 0.98rem;
-  line-height: 1.42;
+.section {
+  padding-block: 112px;
 }
 
-.intro-section {
-  padding: 68px 24px;
+.section-heading {
+  max-width: 680px;
 }
 
-.section-copy,
-.flow-list,
-.trust-grid,
-.comparison-band > * {
-  width: min(1020px, 100%);
-  margin-inline: auto;
+.section h2,
+.open-section h2 {
+  font-size: clamp(2.9rem, 5vw, 5.1rem);
+  line-height: 1;
 }
 
-.section-copy h2,
-.final-band h2 {
-  max-width: 780px;
+.section-heading > p:last-child,
+.trust-heading > p:last-child,
+.modes-heading > p:last-child {
+  max-width: 58ch;
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.how-section {
+  border-top: 1px solid var(--line);
+}
+
+.steps {
+  margin: 72px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.steps li {
+  min-height: 230px;
+  padding: 28px 34px 30px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.steps li + li {
+  padding-left: 34px;
+  border-left: 1px solid var(--line);
+}
+
+.steps h3 {
+  margin: 52px 0 10px;
+  font-size: 1.65rem;
+}
+
+.steps p {
+  max-width: 30ch;
   margin: 0;
-  color: #261b36;
-  font-size: clamp(2rem, 5vw, 4rem);
-  line-height: 1.02;
-  letter-spacing: 0;
+  color: var(--muted);
+  line-height: 1.6;
 }
 
-.section-copy p:not(.section-label) {
-  max-width: 720px;
-  margin: 16px 0 0;
-  color: #5a4a68;
-  font-size: 1.1rem;
-  line-height: 1.58;
+.video-row {
+  margin-top: 86px;
+  display: grid;
+  grid-template-columns: 0.72fr 1.28fr;
+  align-items: center;
+  gap: 78px;
 }
 
-.story-flow {
-  background: #f3f8ec;
+.video-copy h3 {
+  font-size: clamp(2rem, 3vw, 3.2rem);
+  line-height: 1.04;
 }
 
-.video-band {
-  background:
-    linear-gradient(180deg, rgba(255, 248, 237, 0.98), rgba(245, 234, 255, 0.9)),
-    #fff8ed;
+.video-copy > p:last-child {
+  margin: 24px 0 0;
+  color: var(--muted);
+  line-height: 1.65;
 }
 
-.video-shell {
-  width: min(920px, 100%);
-  margin: 30px auto 0;
-  overflow: hidden;
-  border: 1px solid rgba(83, 55, 111, 0.14);
-  border-radius: 8px;
-  background: #1d1430;
-  box-shadow: 0 22px 48px rgba(59, 39, 80, 0.16);
+.video-frame {
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #27232a;
+  box-shadow: 0 22px 45px rgba(36, 33, 38, 0.14);
 }
 
-.video-shell iframe {
+.video-frame iframe {
   width: 100%;
   height: 100%;
   display: block;
   border: 0;
 }
 
-.video-note {
-  width: min(920px, 100%);
-  margin: 12px auto 0;
-  color: #6b5a76;
-  font-size: 0.88rem;
-  font-weight: 700;
+.architecture-section {
+  width: 100%;
+  max-width: none;
+  padding-inline: max(24px, calc((100vw - 1240px) / 2));
+  color: #f8f4eb;
+  background: #262328;
 }
 
-@keyframes hero-phone-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(5deg);
-  }
-  50% {
-    transform: translateY(-13px) rotate(2deg);
-  }
-}
-
-@keyframes hero-page-capture {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-    opacity: 1;
-  }
-  48%,
-  68% {
-    transform: scale(0.86) translateY(-4px) rotate(-2deg);
-    opacity: 0.66;
-  }
-}
-
-@keyframes hero-phone-scan {
-  0%,
-  100% {
-    transform: translateY(-34px);
-    opacity: 0.3;
-  }
-  50% {
-    transform: translateY(88px);
-    opacity: 0.95;
-  }
-}
-
-@keyframes hero-order-fade {
-  0%,
-  42%,
-  100% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  54%,
-  78% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes hero-audio-bars {
-  0%,
-  100% {
-    height: 9px;
-  }
-  50% {
-    height: 28px;
-  }
-}
-
-@keyframes reel-breathe {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes reel-book-pulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 24px 22px rgba(73, 44, 78, 0.18));
-  }
-  50% {
-    filter: drop-shadow(0 24px 34px rgba(245, 166, 87, 0.28));
-  }
-}
-
-@keyframes reel-phone-rise {
-  0%,
-  100% {
-    transform: translateY(0) rotate(4deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(2deg);
-  }
-}
-
-@keyframes reel-scan {
-  0%,
-  100% {
-    transform: translateY(-48px);
-    opacity: 0.32;
-  }
-  50% {
-    transform: translateY(70px);
-    opacity: 0.92;
-  }
-}
-
-@keyframes reel-page-shift {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-    opacity: 1;
-  }
-  46%,
-  68% {
-    transform: scale(0.84) translateY(-5px) rotate(-2deg);
-    opacity: 0.64;
-  }
-}
-
-@keyframes reel-story-order {
-  0%,
-  40%,
-  100% {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  52%,
-  78% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes reel-wave {
-  0%,
-  100% {
-    height: 14px;
-  }
-  50% {
-    height: 42px;
-  }
-}
-
-@keyframes reel-card-cycle {
-  0%,
-  7% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  12%,
-  30% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  36%,
-  100% {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
-}
-
-.flow-list {
+.architecture-copy {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 26px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.55fr);
+  gap: 54px;
+  align-items: end;
+}
+
+.architecture-copy .eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: -24px;
+  color: #cbb9e7;
+}
+
+.architecture-copy h2 {
+  max-width: 10ch;
+}
+
+.architecture-lede {
+  margin: 0 0 8px;
+  color: #ddd6cc;
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-size: 1.42rem;
+  line-height: 1.45;
+}
+
+.pipeline-comparison {
+  margin-top: 74px;
+  display: grid;
+  grid-template-columns: 0.72fr 1.28fr;
+  gap: 20px;
+}
+
+.pipeline-comparison article {
+  min-height: 450px;
+  padding: 34px;
+  border: 1px solid #4f4a51;
+}
+
+.pipeline-label {
+  margin: 0;
+  color: #cbb9e7;
+  font-size: 0.74rem;
+  font-weight: 850;
+  text-transform: uppercase;
+}
+
+.ocr-pipeline ol {
+  margin: 58px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.flow-list li,
-.trust-grid article,
-.comparison-visual > div {
-  border: 1px solid rgba(83, 55, 111, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.66);
+.ocr-pipeline li {
+  min-height: 72px;
+  display: grid;
+  align-items: center;
+  border-bottom: 1px solid #4f4a51;
+  color: #d9d3ca;
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
 }
 
-.flow-list li {
-  padding: 22px;
+.ocr-pipeline li::after {
+  content: "↓";
+  justify-self: end;
+  color: #827c84;
 }
 
-.flow-list span {
-  width: 36px;
-  height: 36px;
-  margin-bottom: 18px;
+.ocr-pipeline li:last-child::after {
+  content: "";
+}
+
+.pipeline-note {
+  margin: 36px 0 0;
+  color: #aaa4ab;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.openread-pipeline {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: stretch;
+  gap: 22px;
+}
+
+.pipeline-entry,
+.pipeline-output {
+  color: #e3ddd4;
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-size: 1.28rem;
+  line-height: 1.3;
+}
+
+.pipeline-entry::after,
+.story-plan::after {
+  content: "↓";
+  display: block;
+  margin-top: 16px;
+  color: #8d8790;
+}
+
+.story-plan {
+  padding: 28px;
+  border: 1px solid #8c7ca4;
+  background: #302a36;
+}
+
+.story-plan strong {
+  display: block;
+  margin-bottom: 22px;
+  color: #fff;
+  font-family: "Iowan Old Style", Baskerville, Georgia, "Times New Roman", serif;
+  font-size: 1.45rem;
+}
+
+.story-plan ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  list-style: none;
+}
+
+.story-plan li {
+  color: #cfc8d1;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.architecture-footnote {
+  max-width: 86ch;
+  margin: 42px 0 0 auto;
+  color: #aaa4ab;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.modes-heading {
+  margin-bottom: 68px;
+}
+
+.mode-panels {
+  display: grid;
+  gap: 28px;
+}
+
+.mode-panel {
+  min-height: 660px;
+  display: grid;
+  grid-template-columns: 1fr 0.76fr;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-light);
+}
+
+.mode-panel.reverse {
+  grid-template-columns: 0.76fr 1fr;
+}
+
+.mode-panel.reverse .mode-copy {
+  grid-column: 2;
+}
+
+.mode-panel.reverse .mode-visual {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.mode-copy {
+  padding: clamp(42px, 6vw, 84px);
+  align-self: center;
+}
+
+.mode-copy > span {
+  color: var(--violet);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mode-copy h3 {
+  max-width: 13ch;
+  margin-top: 26px;
+  font-size: clamp(2.4rem, 4vw, 4.2rem);
+  line-height: 1.02;
+}
+
+.mode-copy > p {
+  max-width: 53ch;
+  margin: 28px 0 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.mode-copy ul {
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.mode-copy li {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  color: #49444b;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.mode-visual {
+  min-height: 660px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: #fff1a3;
-  color: #4d346f;
-  font-weight: 900;
+  padding: 48px 30px 0;
+  overflow: hidden;
+  background: #e7e0d4;
 }
 
-.flow-list strong,
-.trust-grid strong {
-  display: block;
-  color: #251c36;
-  font-size: 1.1rem;
-  font-weight: 900;
+.mode-device {
+  width: min(100%, 318px);
+  align-self: end;
+  border-radius: 58px 58px 0 0;
+  box-shadow: 0 22px 45px rgba(36, 33, 38, 0.18);
 }
 
-.flow-list p,
-.trust-grid p,
-.comparison-visual p {
-  margin: 9px 0 0;
-  color: #5a4a68;
-  line-height: 1.48;
+.trust-section {
+  border-top: 1px solid var(--line);
 }
 
-.comparison-band {
-  background:
-    linear-gradient(180deg, rgba(255, 248, 237, 0.96), rgba(255, 241, 224, 0.92)),
-    #fff3e2;
-}
-
-.comparison-visual {
+.trust-list {
+  margin-top: 72px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 28px;
+  grid-template-columns: repeat(2, 1fr);
+  border-top: 1px solid var(--line);
 }
 
-.comparison-visual > div {
-  padding: 22px;
+.trust-list article {
+  min-height: 220px;
+  padding: 30px 34px 32px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.comparison-visual span {
-  display: block;
-  margin-bottom: 14px;
-  color: #5f438f;
-  font-size: 0.82rem;
-  font-weight: 900;
-  text-transform: uppercase;
+.trust-list article:nth-child(even) {
+  padding-left: 34px;
+  border-left: 1px solid var(--line);
 }
 
-.comparison-visual p {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
+.trust-list h3 {
+  margin: 56px 0 12px;
+  font-size: 1.55rem;
 }
 
-.position-band {
-  background:
-    radial-gradient(circle at 82% 12%, rgba(255, 241, 163, 0.52), transparent 24%),
-    linear-gradient(180deg, rgba(245, 234, 255, 0.96), rgba(255, 248, 237, 0.95)),
-    #f5eaff;
+.trust-list p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
 }
 
-.differentiator-grid {
-  width: min(1020px, 100%);
-  margin: 28px auto 0;
+.provider-note {
+  max-width: 82ch;
+  margin: 34px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.open-section {
+  min-height: 480px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 70px;
+  padding-block: 94px;
+  border-top: 1px solid var(--line);
+}
+
+.open-section > div:first-child {
+  max-width: 790px;
+}
+
+.open-section > div > p:not(.eyebrow):not(.stack-line) {
+  max-width: 58ch;
+  margin: 26px 0 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.stack-line {
+  margin: 32px 0 0;
+  color: var(--violet);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.open-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 12px;
 }
 
-.differentiator-grid article {
-  min-height: 112px;
-  padding: 18px;
-  display: grid;
-  align-content: center;
-  gap: 7px;
-  border: 1px solid rgba(83, 55, 111, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 14px 30px rgba(59, 39, 80, 0.08);
-}
-
-.differentiator-grid strong {
-  color: #251c36;
-  font-size: 1.18rem;
-  font-weight: 900;
-  line-height: 1.08;
-}
-
-.differentiator-grid span {
-  color: #675377;
-  font-size: 0.96rem;
-  font-weight: 750;
-  line-height: 1.25;
-}
-
-.position-line {
-  width: min(920px, 100%);
-  margin: 28px auto 0;
-  padding: 22px;
-  border: 1px solid rgba(83, 55, 111, 0.16);
-  border-radius: 8px;
-  color: #2b203c;
-  background: rgba(255, 241, 163, 0.42);
-  font-size: clamp(1.2rem, 2.6vw, 1.72rem);
-  font-weight: 850;
-  line-height: 1.32;
-}
-
-.trust-band {
-  background: #edf8ee;
-}
-
-.trust-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 28px;
-}
-
-.trust-grid article {
-  padding: 22px;
-}
-
-.final-band {
-  padding: 72px 24px 86px;
+.site-footer {
+  min-height: 110px;
+  display: flex;
   align-items: center;
-  background: #fff8ed;
-  text-align: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.76rem;
 }
 
-.final-band h2 {
-  flex-basis: 100%;
+.site-footer p {
+  margin: 0;
 }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 3px solid rgba(102, 80, 157, 0.42);
-  outline-offset: 3px;
-}
-
-@media (max-width: 820px) {
-  .intro-nav {
-    position: relative;
+@keyframes segment-build {
+  0%,
+  18% {
+    width: 18%;
+  }
+  72%,
+  100% {
     width: 100%;
-    padding: 12px 16px;
-    background: rgba(255, 248, 237, 0.84);
+  }
+}
+
+@media (max-width: 1050px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
   }
 
-  .intro-hero {
-    min-height: 82svh;
-    padding-top: 40px;
+  .hero-pipeline {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
   }
 
-  .scene-family {
-    left: -18px;
-    transform: scale(0.74);
-    transform-origin: bottom left;
+  .hero-pipeline li {
+    padding: 0 20px;
   }
 
-  .scene-phone {
-    right: 9%;
-    bottom: 17%;
+  .hero-pipeline li + li {
+    border-left: 1px solid var(--line);
   }
 
-  .scene-book {
-    right: 3%;
-    bottom: 8%;
+}
+
+@media (max-width: 800px) {
+  .site-nav,
+  .hero,
+  .section,
+  .open-section,
+  .site-footer {
+    width: min(100% - 32px, 680px);
   }
 
-  .moment-band {
+  .site-nav {
+    min-height: auto;
+    grid-template-columns: 1fr auto;
+    padding-block: 18px;
+  }
+
+  .nav-links {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-links a {
+    font-size: 0.74rem;
+  }
+
+  .nav-reader {
+    min-height: 40px;
+  }
+
+  .hero {
+    min-height: auto;
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 54px;
+    padding-block: 70px;
   }
 
-  .moment-copy {
-    max-width: none;
-    justify-self: stretch;
+  .hero h1 {
+    font-size: clamp(3.8rem, 16vw, 5.8rem);
   }
 
-  .moment-reel,
-  .reel-stage {
-    min-height: 470px;
+  .hero-summary {
+    font-size: 1rem;
   }
 
-  .reel-phone {
-    width: 170px;
-    right: 24px;
-    bottom: 66px;
+  .hero-device {
+    width: min(82vw, 360px);
   }
 
-  .reel-family {
-    left: 2px;
-    transform-origin: bottom left;
+  .hero-pipeline {
+    grid-column: auto;
+    grid-template-columns: 1fr;
   }
 
-  .flow-list,
-  .comparison-visual,
-  .differentiator-grid,
-  .trust-grid {
+  .hero-pipeline li {
+    padding: 0;
+  }
+
+  .hero-pipeline li + li {
+    border-left: 0;
+  }
+
+  .section {
+    padding-block: 84px;
+  }
+
+  .steps,
+  .video-row,
+  .architecture-copy,
+  .pipeline-comparison,
+  .mode-panel,
+  .mode-panel.reverse,
+  .trust-list,
+  .open-section {
+    grid-template-columns: 1fr;
+  }
+
+  .steps li,
+  .steps li + li {
+    min-height: 190px;
+    padding: 25px 0;
+    border-left: 0;
+  }
+
+  .steps h3 {
+    margin-top: 42px;
+  }
+
+  .video-row {
+    gap: 38px;
+    margin-top: 66px;
+  }
+
+  .architecture-section {
+    width: 100%;
+    padding-inline: 16px;
+  }
+
+  .architecture-copy .eyebrow {
+    grid-column: auto;
+    margin-bottom: 0;
+  }
+
+  .architecture-lede {
+    margin-top: 22px;
+  }
+
+  .pipeline-comparison article {
+    min-height: auto;
+    padding: 26px;
+  }
+
+  .openread-pipeline {
+    margin-top: 0;
+  }
+
+  .mode-panel.reverse .mode-copy,
+  .mode-panel.reverse .mode-visual {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .mode-copy {
+    padding: 42px 26px;
+  }
+
+  .mode-visual {
+    min-height: 590px;
+    padding-inline: 22px;
+  }
+
+  .mode-device {
+    width: min(76vw, 300px);
+  }
+
+  .trust-list article,
+  .trust-list article:nth-child(even) {
+    min-height: 190px;
+    padding: 26px 0;
+    border-left: 0;
+  }
+
+  .open-section {
+    min-height: 520px;
+    gap: 42px;
+  }
+
+  .open-actions {
+    justify-content: flex-start;
+  }
+
+  .site-footer {
+    min-height: 140px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-nav,
+  .hero,
+  .section,
+  .open-section,
+  .site-footer {
+    width: calc(100% - 28px);
+  }
+
+  .site-nav {
+    min-height: 68px;
+    grid-template-columns: 1fr auto;
+    padding-block: 12px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .nav-reader {
+    padding-inline: 14px;
+  }
+
+  .hero {
+    gap: 40px;
+    padding-block: 44px 58px;
+  }
+
+  .hero h1 {
+    font-size: clamp(3rem, 14vw, 3.5rem);
+  }
+
+  .hero-summary {
+    margin-top: 24px;
+    line-height: 1.55;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    margin-top: 24px;
+  }
+
+  .hero-actions > * {
+    flex: 1 1 50%;
+    padding-inline: 12px;
+  }
+
+  .trust-line {
+    margin-top: 18px;
+  }
+
+  .open-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .hero-device {
+    border-radius: 52px;
+  }
+
+  .section h2,
+  .open-section h2 {
+    font-size: clamp(2.55rem, 13vw, 3.7rem);
+  }
+
+  .story-plan ul {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 520px) {
-  .intro-nav {
-    gap: 6px;
-    padding-inline: 10px;
-  }
-
-  .intro-logo {
-    font-size: 1.05rem;
-  }
-
-  .intro-links {
-    gap: 4px;
-  }
-
-  .intro-links button,
-  .intro-links a {
-    min-height: 34px;
-    padding-inline: 8px;
-    font-size: 0.84rem;
-  }
-
-  .hero-copy {
-    padding-top: 20px;
-  }
-
-  .hero-copy h1 {
-    font-size: 3.7rem;
-  }
-
-  .hero-subtitle {
-    font-size: 1.14rem;
-  }
-
-  .privacy-pills {
-    gap: 7px;
-  }
-
-  .privacy-pills li {
-    padding: 7px 10px;
-    font-size: 0.78rem;
-  }
-
-  .scene-sun {
-    right: 4%;
-    top: 16%;
-  }
-
-  .scene-phone {
-    min-width: 136px;
-    right: -7%;
-    bottom: 1%;
-    opacity: 0.82;
-    transform: rotate(5deg) scale(0.9);
-  }
-
-  .scene-book {
-    width: 78vw;
-  }
-
-  .intro-section {
-    padding: 54px 18px;
-  }
-
-  .moment-copy h2 {
-    font-size: 2.2rem;
-  }
-
-  .moment-reel,
-  .reel-stage {
-    min-height: 490px;
-  }
-
-  .reel-cards {
-    width: calc(100% - 28px);
-    left: 14px;
-    top: 14px;
-  }
-
-  .reel-cards strong {
-    font-size: 1.08rem;
-  }
-
-  .reel-phone {
-    width: 150px;
-    right: -8px;
-    bottom: 70px;
-  }
-
-  .reel-book {
-    width: 86%;
-    bottom: 28px;
-  }
-
-  .reel-family {
-    left: -24px;
-    bottom: 22px;
-    transform: scale(0.82);
-    transform-origin: bottom left;
-  }
-
-  .promise-band p {
-    text-align: left;
+@media (prefers-reduced-motion: reduce) {
+  .segment-status .is-building::after {
+    width: 65%;
+    animation: none;
   }
 }
 </style>
